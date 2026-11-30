@@ -10,9 +10,9 @@ doo_kbo_app은 단일 Flutter 클라이언트라 프론트/서버/DB/인프라�
 
 ## 0. 세션 시작 시 — 항상, 자동
 
-1. **`doo_kbo_harness_kit/KIT_RULES.md`** — 키트 공통 규칙(규칙 배치 기준, `MEMORY.md`/`ERRORS.md` 읽는 법,
-   규칙 수정 시점, PR base·PR 단위·커밋 전 검증). `CLAUDE.md` 맨 위에서 import되어 **가장 먼저** 적용됩니다.
-   파일이 없으면 **check-kit hook**(SessionStart)이 경고를 띄웁니다.
+1. **`.claude/rules/kit-rules.md`** — 키트 공통 규칙(규칙 배치 기준, `MEMORY.md`/`ERRORS.md` 읽는 법,
+   규칙 수정 시점, PR base·PR 단위·커밋 전 검증). 키트 `KIT_RULES.md`의 복사본으로 저장소에 커밋되어 있고,
+   프로젝트 규칙보다 **먼저** 적용됩니다. 키트가 바뀌면 동기화 PR로 갱신됩니다.
 2. `CLAUDE.md` — 키트와 다른 점, 빌드/테스트/린트 명령, 아키텍처 요약
 3. `.claude/rules/architecture.md` — 레이어링, 에러 흐름, Riverpod, 색상, `extra` 직렬화 등
 4. `.claude/rules/code-style.md` — `analysis_options.yaml` 린트 규칙

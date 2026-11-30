@@ -1,8 +1,6 @@
 # CLAUDE.md
 
-@doo_kbo_harness_kit/KIT_RULES.md
-
-위 키트 공통 규칙이 이 저장소의 첫 단계 규칙입니다. 이 파일과 `.claude/rules/*`는 그것을 doo_kbo_app에 맞게 구체화한 것입니다. 사람용 전체 규약은 `CONTRIBUTING.md`.
+키트 공통 규칙(`.claude/rules/kit-rules.md`)이 이 저장소의 첫 단계 규칙입니다. 이 파일과 나머지 `.claude/rules/*`는 그것을 doo_kbo_app에 맞게 구체화한 것입니다. 사람용 전체 규약은 `CONTRIBUTING.md`.
 
 ## 키트와 다른 점
 

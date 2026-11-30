@@ -55,14 +55,10 @@ chore: bump go_router to 17.3.0
 
 이 저장소의 Claude Code 규칙은 공용 키트 [doo_kbo_harness_kit](https://github.com/shot013/doo_kbo_harness_kit)의
 공통 규칙(`KIT_RULES.md`)을 먼저 적용하고, 그 위에 이 앱의 규칙(`CLAUDE.md`, `.claude/rules/*`)을 얹는 구조입니다.
-키트는 저장소에 커밋하지 않으므로(`.gitignore`) 새로 clone했다면 저장소 루트에서 한 번 받아두세요.
+공통 규칙은 `.claude/rules/kit-rules.md`로 복사본이 커밋되어 있어, 저장소만 받으면 따로 받을 것이 없습니다.
 
-```
-git clone https://github.com/shot013/doo_kbo_harness_kit.git
-```
-
-키트가 없으면 Claude Code 세션 시작 시 경고가 뜹니다. 키트 공통 규칙이 바뀌면 `doo_kbo_harness_kit/`에서 `git pull`만 하면
-되고, 이 저장소의 파일은 고칠 필요가 없습니다. 모든 프로젝트에 해당하는 규칙 변경은 이 저장소가 아니라 키트에 PR로 반영합니다.
+키트의 `main`에서 `KIT_RULES.md`가 바뀌면 이 저장소의 `develop`으로 동기화 PR(`chore/sync-kit-rules`)이 자동으로 열립니다.
+`kit-rules.md`는 여기서 직접 고치지 않습니다. 모든 프로젝트에 해당하는 규칙 변경은 이 저장소가 아니라 키트에 PR로 반영합니다.
 
 ## 로컬 훅 설정
 

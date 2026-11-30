@@ -10,6 +10,7 @@ import '../../../player/presentation/providers/player_providers.dart';
 import '../../../record/presentation/providers/record_providers.dart';
 import '../../../standing/presentation/providers/standing_providers.dart';
 import '../../../team/presentation/providers/team_providers.dart';
+import '../../../usage_metrics/presentation/providers/usage_metrics_providers.dart';
 
 /// HOME/순위/기록/팀/선수 5개 탭을 감싸는 셸. go_router의
 /// `StatefulShellRoute.indexedStack`가 각 탭을 독립적인 네비게이션 스택으로
@@ -32,6 +33,23 @@ class _MainShellState extends ConsumerState<MainShell>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _trackTab();
+  }
+
+  @override
+  void didUpdateWidget(covariant MainShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.navigationShell.currentIndex !=
+        widget.navigationShell.currentIndex) {
+      _trackTab();
+    }
+  }
+
+  /// 하단 탭 전환을 사용 지표의 화면 진입으로 남긴다 (CODE-02, KAN-44).
+  void _trackTab() {
+    final shell = widget.navigationShell;
+    final name = shell.route.branches[shell.currentIndex].defaultRoute?.name;
+    if (name != null) ref.read(usageTrackerProvider).tab(name);
   }
 
   @override

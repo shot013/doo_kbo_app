@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../constants/app_constants.dart';
+import 'api_error_reporter.dart';
 
 final dioProvider = Provider<Dio>((ref) {
   final dio = Dio(
@@ -11,6 +12,10 @@ final dioProvider = Provider<Dio>((ref) {
       connectTimeout: AppConstants.connectTimeout,
       receiveTimeout: AppConstants.receiveTimeout,
     ),
+  );
+
+  dio.interceptors.add(
+    ApiErrorReportInterceptor(ref.watch(apiErrorReporterProvider)),
   );
 
   if (kDebugMode) {
