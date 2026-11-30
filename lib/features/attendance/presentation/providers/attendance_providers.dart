@@ -11,6 +11,7 @@ import '../../../../core/utils/uuid.dart';
 import '../../../game/domain/entities/game.dart';
 import '../../../game/domain/usecases/get_games.dart';
 import '../../../game/presentation/providers/game_providers.dart';
+import '../../../usage_metrics/presentation/providers/usage_metrics_providers.dart';
 import '../../data/datasources/attendance_analytics.dart';
 import '../../data/repositories/attendance_repository_impl.dart';
 import '../../domain/entities/attendance_list.dart';
@@ -80,6 +81,10 @@ class AttendanceRecordsNotifier extends Notifier<AttendanceList> {
     unawaited(
       ref.read(attendanceAnalyticsProvider).logCheck(game.gameId, source),
     );
+    ref.read(usageTrackerProvider).action('attendance_check', {
+      'gameId': game.gameId,
+      'source': source.value,
+    });
   }
 
   Future<void> uncheck(String gameId, AttendanceSource source) async {
@@ -87,6 +92,10 @@ class AttendanceRecordsNotifier extends Notifier<AttendanceList> {
     state = state.uncheck(gameId, now: _now());
     await _save();
     unawaited(ref.read(attendanceAnalyticsProvider).logUncheck(gameId, source));
+    ref.read(usageTrackerProvider).action('attendance_uncheck', {
+      'gameId': gameId,
+      'source': source.value,
+    });
   }
 
   /// 끝나지 않았던 경기만 그 날짜의 경기 목록을 다시 받아 점수·상태를 고친다.

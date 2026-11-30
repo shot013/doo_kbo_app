@@ -1,0 +1,111 @@
+# 앱 구조도
+
+직관 앱(doo_kbo_app)이 어떻게 이루어져 있는지 그림으로 정리한 문서입니다. 개발자가 아니어도 따라갈 수 있게 썼습니다. 구조가 바뀌는 PR(화면·API·폴더·배포 방식의 추가나 변경)은 이 문서도 함께 고칩니다. 코드 규칙은 `docs/ARCHITECTURE.md`에 있습니다.
+
+## 1. 전체 구성
+
+```mermaid
+flowchart LR
+  user([사용자]) --> app[직관 앱<br/>Flutter, Android]
+  app -- "경기·순위·기록·팀·선수 조회<br/>사용 지표 전송 (POST /app-events)" --> cf[CloudFront<br/>HTTPS 주소]
+  cf --> server[운영 서버<br/>doo_kbo_scraping_server, EC2]
+  old[2.0.0 이하 앱] -- "HTTP 15.164.113.221:3651" --> server
+  server --> db[(PostgreSQL)]
+  server -- 스크래핑 --> kbo[KBO·네이버 등<br/>외부 출처]
+  app -- "화면 이동, 직관 체크" --> fa[Firebase Analytics]
+  app -- 크래시 --> fc[Firebase Crashlytics]
+  app <--> prefs[(휴대폰 저장소<br/>SharedPreferences)]
+  admin[관리자 웹<br/>doo_kbo_admin] --> cf
+```
+
+앱은 서버에서 야구 데이터를 받아 보여 주기만 합니다. 2.0.1부터는 CloudFront(HTTPS)를 거쳐 서버를 부르고, 이미 설치된 2.0.0 이하 앱은 기존 HTTP 주소를 계속 씁니다. MY팀과 직관 기록, 아직 보내지 못한 사용 지표는 휴대폰에만 저장합니다.
+
+## 2. 화면 구성
+
+```mermaid
+flowchart TD
+  shell[하단 탭 셸 MainShell] --> home[HOME]
+  shell --> standings[순위]
+  shell --> records[기록]
+  shell --> teams[팀]
+  shell --> players[선수]
+  home --> preview[경기 프리뷰]
+  home --> summary[경기 요약]
+  home --> attend[나의 직관]
+  attend --> add[경기 추가]
+  attend --> summary
+  records --> playerDetail[선수 상세]
+  players --> playerDetail
+  teams --> teamDetail[팀 상세] --> playerDetail
+```
+
+하단 탭 다섯 개는 탭마다 상태를 따로 유지하고, 나머지 상세 화면은 탭 없이 전체 화면으로 열립니다. 라우트는 `lib/core/router/app_router.dart` 한 곳에 등록합니다.
+
+## 3. 폴더와 계층
+
+```mermaid
+flowchart TD
+  main[main.dart<br/>Firebase·저장소·지표 준비] --> appw[app.dart<br/>MaterialApp.router]
+  appw --> router[core/router]
+  subgraph feature["features/기능 이름"]
+    pres[presentation<br/>화면, Riverpod provider] --> domain[domain<br/>entity, repository 약속, usecase]
+    data[data<br/>model, datasource, repository 구현] --> domain
+  end
+  router --> pres
+  data --> core[core<br/>Dio, 오류 종류, Result, 색, 공통 위젯]
+```
+
+기능마다 `presentation`(화면), `domain`(앱이 다루는 데이터와 규칙), `data`(서버·휴대폰 저장소와 주고받기) 세 층으로 나눕니다. `domain`은 다른 층을 모르는 순수 코드입니다. 기능 폴더: home, game, game_summary, standing, record, team, player, favorite_team, attendance, usage_metrics, main(탭 셸), example(새 기능 템플릿).
+
+## 4. 데이터 조회 흐름
+
+```mermaid
+sequenceDiagram
+  participant S as 화면
+  participant P as Provider
+  participant R as Repository
+  participant D as RemoteDataSource (Dio)
+  participant API as 서버 (CloudFront)
+  S->>P: ref.watch
+  P->>R: usecase 호출
+  R->>R: 오프라인이면 바로 "네트워크 오류"
+  R->>D: 요청
+  D->>API: GET /games 등
+  API-->>D: JSON 또는 오류(4xx, 5xx, CloudFront HTML 502/504)
+  D-->>R: 모델 또는 ServerException
+  R-->>P: Ok(데이터) 또는 Err(실패 종류)
+  P-->>S: 로딩 / 데이터 / 오류 문구
+```
+
+서버 오류는 응답이 JSON이든 CloudFront가 서버 재시작 중에 주는 HTML 502/504든 모두 "서버 오류가 발생했습니다."로 보입니다. 실패한 요청은 사용 지표의 `api_error`로도 남습니다.
+
+## 5. 사용 지표 전송 흐름 (2.0.1부터)
+
+```mermaid
+flowchart LR
+  start[앱 시작] --> tracker[UsageTracker]
+  nav[화면 이동<br/>UsageRouteObserver] --> tracker
+  tab[하단 탭 전환<br/>MainShell] --> tracker
+  act[직관 체크·해제<br/>MY팀 변경] --> tracker
+  err[Flutter 오류<br/>API 요청 실패] --> tracker
+  tracker --> queue[(휴대폰 큐<br/>최대 500개)]
+  queue -- "앱 시작 직후, 60초마다,<br/>백그라운드로 갈 때<br/>100개씩 묶음" --> api[POST /app-events]
+  api -- "2xx 또는 형식 오류 4xx: 큐에서 지움<br/>429·5xx·오프라인: 다음에 다시" --> queue
+```
+
+앱은 이벤트를 휴대폰에 모았다가 묶음으로 보냅니다. 보내지 못해도 앱 사용에는 영향이 없고, 7일이 지난 이벤트는 서버가 받지 않으므로 보내기 전에 버립니다. 이벤트 형식은 정책서 6.3 "사용 지표 수집 형식", 서버 명세는 지라 KAN-43 댓글에 있습니다. 설치마다 만든 익명 id(installId)만 쓰고 개인 정보는 보내지 않습니다.
+
+## 6. 빌드와 배포
+
+```mermaid
+flowchart LR
+  pr[기능 PR → develop] --> ci[CI: 포맷 → analyze → 테스트<br/>+ 릴리스 빌드 확인]
+  rel[릴리스 PR develop → main] --> ci
+  rel -- "main 머지" --> deploy[deploy-play-store 잡]
+  deploy --> num[fastlane: Play 최대 versionCode + 1<br/>= 빌드 번호]
+  num --> aab[서명된 AAB 빌드]
+  aab --> track[Play '테스트' 트랙 업로드]
+  track -- "Play Console에서 수동" --> prod[프로덕션 출시]
+```
+
+버전 이름(예: 2.0.1)은 `pubspec.yaml`의 `version`에서 올리고, 빌드 번호는 CI가 Play Console을 보고 정합니다. main에 머지하면 테스트 트랙까지 자동으로 올라가고, 프로덕션 출시는 Play Console에서 따로 합니다.
