@@ -108,13 +108,12 @@ lib/
 ## Claude Code로 개발하는 방식
 
 이 저장소의 코드는 Claude Code가 규칙·스킬·훅을 따라 작성합니다. 여러 프로젝트가 공유하는 공통 규칙은
-[doo_kbo_harness_kit](https://github.com/shot013/doo_kbo_harness_kit)에 두고, 이 앱은 그 위에 앱 고유 규칙만 얹습니다.
+[doo_kbo_harness_kit](https://github.com/shot013/doo_kbo_harness_kit)에 두고, 이 앱은 그 복사본(`.claude/rules/kit-rules.md`, 키트가 바뀌면 동기화 PR로 갱신) 위에 앱 고유 규칙만 얹습니다.
 
 ```mermaid
 flowchart TD
-  START(["세션 시작"]) --> KIT["① 키트 공통 규칙<br/>doo_kbo_harness_kit/KIT_RULES.md"]
+  START(["세션 시작"]) --> KIT["① 키트 공통 규칙<br/>.claude/rules/kit-rules.md"]
   KIT --> RULES["② 앱 규칙<br/>CLAUDE.md · .claude/rules/*"]
-  START -.->|"SessionStart 훅"| CHECK["check-kit.sh<br/>키트가 없으면 경고"]
   RULES --> ASK["개발 요청"]
   ASK --> KIND{"새 기능인가?"}
   KIND -- "예" --> ADD["/add-feature 스킬<br/>example 복사 → domain → data<br/>→ presentation → 라우트 등록"]
@@ -141,8 +140,8 @@ flowchart TD
 
 | 층 | 위치 | 언제 동작하나 | 이 저장소에서 하는 일 |
 |---|---|---|---|
-| 규칙 | 키트 `KIT_RULES.md` → `CLAUDE.md` → `.claude/rules/*` | 항상 (매 턴) | 레이어링, 오류 흐름, 색상, PR·충돌 확인 같은 판단 기준 |
-| 훅 | `.claude/hooks/*` | 도구 호출 때 자동 | 키트 확인, 생성 파일 보호, 자동 포맷, git 규약 강제 |
+| 규칙 | 키트 공통 규칙 `.claude/rules/kit-rules.md` → `CLAUDE.md` → `.claude/rules/*` | 항상 (매 턴) | 레이어링, 오류 흐름, 색상, PR·충돌 확인 같은 판단 기준 |
+| 훅 | `.claude/hooks/*` | 도구 호출 때 자동 | 생성 파일 보호, 자동 포맷, git 규약 강제 |
 | 스킬 | `.claude/skills/*` | 관련 작업일 때 | `/add-feature`, `/verify`, `/emulator-qa`, `/bug-report` |
 | 서브에이전트 | `.claude/agents/flutter-reviewer.md` | 여러 파일 변경 후 | 린터가 못 잡는 아키텍처 리뷰 |
 
@@ -154,12 +153,6 @@ flowchart TD
 flutter pub get
 flutter run                                              # 기본 API 서버로 실행
 flutter run --dart-define=BASE_URL=http://<PC-IP>:3651   # 로컬 API 서버로 실행
-```
-
-Claude Code로 작업한다면 저장소 루트에 하네스 키트도 받아둡니다 (`.gitignore` 대상).
-
-```
-git clone https://github.com/shot013/doo_kbo_harness_kit.git
 ```
 
 ## 문서
