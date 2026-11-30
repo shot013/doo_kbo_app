@@ -2,7 +2,6 @@ import 'package:equatable/equatable.dart';
 
 import '../../../../core/constants/kbo_teams.dart';
 import '../../../../core/utils/date_label.dart';
-import '../../../../core/utils/team_name.dart';
 import '../../../game/domain/entities/game.dart';
 import '../../../game/domain/entities/game_result.dart';
 import '../../../game/domain/entities/game_status.dart';
@@ -87,15 +86,8 @@ class AttendanceGame extends Equatable {
   final int? awayScore;
   final GameStatus status;
 
-  String get homeTeamVisibleName => _visibleName(homeTeamCode);
-  String get awayTeamVisibleName => _visibleName(awayTeamCode);
-
-  static String _visibleName(String code) {
-    for (final team in kKboTeams) {
-      if (team.code == code) return shortTeamName(team.name);
-    }
-    return code;
-  }
+  String get homeTeamVisibleName => kboTeamVisibleName(homeTeamCode);
+  String get awayTeamVisibleName => kboTeamVisibleName(awayTeamCode);
 
   bool get _hasScore =>
       status == GameStatus.finished && homeScore != null && awayScore != null;

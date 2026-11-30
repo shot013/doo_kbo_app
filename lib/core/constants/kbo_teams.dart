@@ -1,8 +1,21 @@
+import '../utils/team_name.dart';
+
 final class KboTeam {
   const KboTeam(this.code, this.name);
 
   final String code;
   final String name;
+
+  /// 화면에 보이는 짧은 팀명 (정책서 4.4 표시명). 예: 두산 베어스 -> 두산
+  String get visibleName => shortTeamName(name);
+}
+
+/// 팀 코드의 표시명. 모르는 코드는 코드를 그대로 보인다.
+String kboTeamVisibleName(String code) {
+  for (final team in kKboTeams) {
+    if (team.code == code) return team.visibleName;
+  }
+  return code;
 }
 
 /// KBO 10개 구단. 코드는 [lib/core/widgets/team_logo.dart]의 자산 맵과 일치해야 한다.

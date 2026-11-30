@@ -172,7 +172,7 @@ case "$cmd" in
   shot) mkdir -p "$SHOTS"; "$ADB" exec-out screencap -p > "$SHOTS/$1.png" && echo "$SHOTS/$1.png"; s=$(screen_now); trace "$s" "스크린샷" "$1.png" "" ;;
   tabs) # 하단 탭 버튼 수 (누르지 않고 센다)
     all_nodes | awk -F'\t' '{ split($2, a, " "); if (a[2] >= 2500 && a[4] - a[2] < 160 && a[4] - a[2] > 80) n++ } END { print n + 0 }' ;;
-  badge) # 앱바의 즐겨찾기 팀 코드 (없으면 빈 줄)
+  badge) # 앱바의 즐겨찾기 팀 표시명(예: 두산) (없으면 빈 줄)
     nodes | awk -F'\t' '{ split($2, a, " "); if (a[2] < 300 && a[1] > 900) print $1 }' | head -1 ;;
   device) device_info ;;
   steps) steps ;;
