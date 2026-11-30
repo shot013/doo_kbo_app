@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/constants/kbo_teams.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/team_logo.dart';
 import '../../../favorite_team/presentation/providers/favorite_team_providers.dart';
@@ -72,7 +73,7 @@ class _FavoriteTeamBadge extends ConsumerWidget {
             TeamLogo(teamCode: favoriteTeamCode, size: 24),
             const SizedBox(width: 4),
             Text(
-              favoriteTeamCode,
+              kboTeamVisibleName(favoriteTeamCode),
               style: const TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 16,

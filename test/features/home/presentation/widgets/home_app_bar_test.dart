@@ -43,4 +43,20 @@ void main() {
 
     expect(find.byType(TeamLogo), findsOneWidget);
   });
+
+  testWidgets('badge shows the team display name, not the code', (
+    tester,
+  ) async {
+    await tester.pumpWidget(await _wrap());
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HomeAppBar)),
+    );
+    await container.read(favoriteTeamCodeProvider.notifier).select('OB');
+    await tester.pumpAndSettle();
+
+    expect(find.text('두산'), findsOneWidget);
+    expect(find.text('OB'), findsNothing);
+  });
 }
