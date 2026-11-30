@@ -15,3 +15,10 @@ final class NotFoundException implements Exception {
 
   final String message;
 }
+
+/// 서버가 요청 형식이 틀렸다고 거절한 경우(429를 뺀 4xx). 다시 보내도 같은 결과다.
+final class InvalidRequestException implements Exception {
+  const InvalidRequestException([this.message = '요청 형식이 올바르지 않습니다.']);
+
+  final String message;
+}

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/storage/shared_preferences_provider.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../../../core/utils/result.dart';
+import '../../../usage_metrics/presentation/providers/usage_metrics_providers.dart';
 import '../../data/repositories/favorite_team_repository_impl.dart';
 import '../../domain/repositories/favorite_team_repository.dart';
 import '../../domain/usecases/get_favorite_team.dart';
@@ -44,6 +45,10 @@ class FavoriteTeamCodeNotifier extends AsyncNotifier<String?> {
     switch (result) {
       case Ok<void>():
         state = AsyncData(teamCode);
+        ref.read(usageTrackerProvider).action(
+          teamCode == null ? 'favorite_team_clear' : 'favorite_team_set',
+          {'teamCode': ?teamCode},
+        );
       case Err<void>(:final failure):
         state = AsyncError(failure, StackTrace.current);
     }

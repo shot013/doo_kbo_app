@@ -21,12 +21,15 @@ import '../../features/record/presentation/screens/record_section.dart';
 import '../../features/standing/presentation/screens/standing_section.dart';
 import '../../features/team/presentation/screens/team_detail_screen.dart';
 import '../../features/team/presentation/screens/team_section.dart';
+import '../../features/usage_metrics/presentation/providers/usage_metrics_providers.dart';
+import '../../features/usage_metrics/presentation/usage_route_observer.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/',
     observers: [
       _RouteLoggingObserver(),
+      UsageRouteObserver(ref.read(usageTrackerProvider)),
       // 위젯 테스트는 main()을 거치지 않아 Firebase.initializeApp()이 호출되지
       // 않는다. Firebase.apps로 초기화 여부를 확인해 테스트 환경에서는
       // observer를 아예 추가하지 않는다.
