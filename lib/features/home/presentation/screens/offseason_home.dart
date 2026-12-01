@@ -178,9 +178,20 @@ class _TeamReviewCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final teams = ref.watch(teamListProvider).value;
-    if (teams == null || teams.isEmpty) return const SizedBox.shrink();
     final favoriteTeamCode = ref.watch(favoriteTeamCodeProvider).value;
+    // 불러오는 중이거나 불러오지 못하면 카드를 숨긴다 (킥오프 3장 표).
+    return ref
+        .watch(teamListProvider)
+        .when(
+          data: (teams) => teams.isEmpty
+              ? const SizedBox.shrink()
+              : _review(teams, favoriteTeamCode),
+          loading: () => const SizedBox.shrink(),
+          error: (error, stackTrace) => const SizedBox.shrink(),
+        );
+  }
+
+  Widget _review(List<TeamSummary> teams, String? favoriteTeamCode) {
     final mine = teams.where((t) => t.teamCode == favoriteTeamCode).firstOrNull;
 
     if (mine != null) {
@@ -339,18 +350,16 @@ class _LeagueReview extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lastGame = ref.watch(recentGameResultsProvider).value?.firstOrNull;
-    final championCode = lastGame?.winnerTeamCode;
-    final championName = lastGame?.winnerTeamName;
-    final top3 = [...teams]..sort((a, b) => a.rank.compareTo(b.rank));
+    final champion = championOf(teams, lastGame?.winnerTeamCode);
 
     return _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (championCode != null && championName != null) ...[
+          if (champion != null) ...[
             Row(
               children: [
-                TeamLogo(teamCode: championCode, size: 48),
+                TeamLogo(teamCode: champion.teamCode, size: 48),
                 const SizedBox(width: 12),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -364,7 +373,7 @@ class _LeagueReview extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      championName,
+                      champion.teamName,
                       style: const TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 18,
@@ -377,7 +386,7 @@ class _LeagueReview extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
           ],
-          for (final team in top3.take(3))
+          for (final team in topTeamsByRank(teams))
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(
@@ -540,9 +549,19 @@ class _LeadersCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final leaders = ref.watch(seasonLeadersProvider(year)).value;
-    if (leaders == null || leaders.isEmpty) return const SizedBox.shrink();
+    // 불러오는 중이거나, 비었거나, 불러오지 못하면 카드를 숨긴다 (킥오프 3장 표).
+    return ref
+        .watch(seasonLeadersProvider(year))
+        .when(
+          data: (leaders) => leaders.isEmpty
+              ? const SizedBox.shrink()
+              : _leaders(context, ref, leaders),
+          loading: () => const SizedBox.shrink(),
+          error: (error, stackTrace) => const SizedBox.shrink(),
+        );
+  }
 
+  Widget _leaders(BuildContext context, WidgetRef ref, SeasonLeaders leaders) {
     void open() {
       _trackCardTap(ref, 'season_leaders');
       context.goNamed('records');

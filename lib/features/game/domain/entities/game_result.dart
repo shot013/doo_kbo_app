@@ -41,12 +41,6 @@ class GameResult extends Equatable {
     return homeScore > awayScore ? homeTeamCode : awayTeamCode;
   }
 
-  /// 이긴 팀의 짧은 이름. 비기면 null.
-  String? get winnerTeamName {
-    if (homeScore == awayScore) return null;
-    return homeScore > awayScore ? homeTeamName : awayTeamName;
-  }
-
   String get awayTeamVisibleName => shortTeamName(awayTeamName);
 
   @override

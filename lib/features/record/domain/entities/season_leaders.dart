@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/constants/kbo_teams.dart';
+import '../../../../core/utils/rate_label.dart';
 
 import 'batter_record.dart';
 import 'pitcher_record.dart';
@@ -47,7 +48,7 @@ class SeasonLeaders extends Equatable {
       leaders.add(
         SeasonLeader(
           title: '타율 1위',
-          value: _rate(avg.avg),
+          value: trimLeadingZero(avg.avg),
           playerName: avg.playerName,
           teamCode: avg.teamCode,
         ),
@@ -94,10 +95,6 @@ class SeasonLeaders extends Equatable {
     }
     return best;
   }
-
-  /// 타율 `0.342` → `.342`.
-  static String _rate(String value) =>
-      value.startsWith('0.') ? value.substring(1) : value;
 
   final List<SeasonLeader> leaders;
 
