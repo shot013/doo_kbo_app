@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import 'attendance_record.dart';
+import 'attendance_summary.dart';
 
 /// 시즌 하나에 묶인 직관 기록. 최근 경기 순.
 class AttendanceSeason extends Equatable {
@@ -11,6 +12,10 @@ class AttendanceSeason extends Equatable {
 
   /// 예: `2026 시즌`
   String get title => '$year 시즌';
+
+  /// 요약 세 칸 (직관 수, 직관 승률, 다녀온 구장).
+  AttendanceSummary summaryFor(String? favoriteTeamCode) =>
+      AttendanceSummary.of(records, favoriteTeamCode: favoriteTeamCode);
 
   @override
   List<Object?> get props => [year, records];
@@ -64,6 +69,19 @@ class AttendanceList extends Equatable {
         AttendanceSeason(year: year, records: byYear[year]!),
     ];
   }
+
+  /// [year] 시즌의 기록. 기록이 없으면 빈 시즌.
+  AttendanceSeason seasonOf(int year) => AttendanceSeason(
+    year: year,
+    records: [
+      for (final record in records)
+        if (record.seasonYear == year) record,
+    ],
+  );
+
+  /// 나의 직관 탭이 처음 보일 시즌: 기록이 있는 가장 최근 시즌, 없으면 [fallback].
+  int defaultSeasonYear(int fallback) =>
+      records.isEmpty ? fallback : seasons.first.year;
 
   AttendanceRecord? _anyFor(String gameId) {
     for (final record in allRecords) {
