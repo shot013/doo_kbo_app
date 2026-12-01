@@ -1,7 +1,9 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/network/dio_client.dart';
 import '../../../../core/network/network_info.dart';
 import '../../../../core/utils/result.dart';
 import '../../../usage_metrics/presentation/providers/usage_metrics_providers.dart';
@@ -17,13 +19,16 @@ import '../entry_notice_actions.dart';
 /// 10초 제한과 오류 보고([dioProvider])를 쓰지 않는다. 실패는 설계상 "막지 않음"이라
 /// 오류 이벤트로 남기지 않는다.
 final entryNoticeDioProvider = Provider<Dio>((ref) {
-  return Dio(
+  final dio = Dio(
     BaseOptions(
       baseUrl: AppConstants.baseUrl,
       connectTimeout: EntryNoticeRemoteDataSourceImpl.defaultTimeout,
       receiveTimeout: EntryNoticeRemoteDataSourceImpl.defaultTimeout,
     ),
   );
+  // 에뮬레이터 QA(NOTICE-01)가 logcat에서 이 요청을 확인한다.
+  if (kDebugMode) dio.interceptors.add(debugLogInterceptor());
+  return dio;
 });
 
 final entryNoticeRemoteDataSourceProvider =
