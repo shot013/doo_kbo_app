@@ -8,6 +8,7 @@ import '../../data/repositories/record_repository_impl.dart';
 import '../../domain/entities/batter_record.dart';
 import '../../domain/entities/pitcher_record.dart';
 import '../../domain/entities/record_category.dart';
+import '../../domain/entities/season_leaders.dart';
 import '../../domain/repositories/record_repository.dart';
 import '../../domain/usecases/get_batter_records.dart';
 import '../../domain/usecases/get_pitcher_records.dart';
@@ -80,3 +81,33 @@ class RecordCategoryNotifier extends Notifier<RecordCategory> {
     state = category;
   }
 }
+
+/// 비시즌 홈 "시즌 1위" 카드. 규정을 채운 선수를 모두 받으려고 넉넉히 요청한다.
+const _seasonLeadersLimit = 100;
+
+final seasonLeadersProvider = FutureProvider.autoDispose
+    .family<SeasonLeaders, int>((ref, seasonYear) async {
+      final results = await (
+        ref
+            .read(getBatterRecordsProvider)
+            .call(
+              GetBatterRecordsParams(
+                seasonYear: seasonYear,
+                limit: _seasonLeadersLimit,
+              ),
+            ),
+        ref
+            .read(getPitcherRecordsProvider)
+            .call(
+              GetPitcherRecordsParams(
+                seasonYear: seasonYear,
+                limit: _seasonLeadersLimit,
+              ),
+            ),
+      ).wait;
+      return switch (results) {
+        (Ok(value: final batters), Ok(value: final pitchers)) =>
+          SeasonLeaders.of(batters: batters, pitchers: pitchers),
+        (Err(:final failure), _) || (_, Err(:final failure)) => throw failure,
+      };
+    });

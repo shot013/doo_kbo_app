@@ -30,6 +30,12 @@ flowchart TD
   shell --> standings[순위]
   shell --> records[기록]
   shell --> players[선수]
+  home --> mode{오늘이나 지난 7일에<br/>경기가 있었나?}
+  mode -- 예 --> seasonHome[시즌 홈]
+  mode -- 아니오 --> offHome[비시즌 홈]
+  offHome --> teamDetail
+  offHome --> attend
+  offHome --> records
   home --> preview[경기 프리뷰]
   home --> summary[경기 요약]
   home --> attend
@@ -40,7 +46,7 @@ flowchart TD
   standings --> teamDetail[팀 상세] --> playerDetail
 ```
 
-하단 탭은 HOME, 나의 직관, 순위, 기록, 선수 순서입니다(2.2.0부터. 그전에는 나의 직관 대신 팀 탭이 있었고, 지금은 순위표의 팀 줄을 눌러 팀 상세로 갑니다). 탭마다 상태를 따로 유지하고, 나머지 상세 화면은 탭 없이 전체 화면으로 열립니다. 라우트는 `lib/core/router/app_router.dart` 한 곳에 등록합니다. 진입 차단 공지 팝업은 라우트가 아니라 모든 화면 위에 뜨는 팝업입니다(6장).
+하단 탭은 HOME, 나의 직관, 순위, 기록, 선수 순서입니다(2.2.0부터. 그전에는 나의 직관 대신 팀 탭이 있었고, 지금은 순위표의 팀 줄을 눌러 팀 상세로 갑니다). HOME은 오늘의 경기와 최근 경기 결과로 시즌 홈(오늘의 경기, 나의 직관, 최근 경기 결과)과 비시즌 홈(MY팀 결산, 나의 직관 요약, 시즌 1위)을 고릅니다. 탭마다 상태를 따로 유지하고, 나머지 상세 화면은 탭 없이 전체 화면으로 열립니다. 라우트는 `lib/core/router/app_router.dart` 한 곳에 등록합니다. 진입 차단 공지 팝업은 라우트가 아니라 모든 화면 위에 뜨는 팝업입니다(6장).
 
 ## 3. 폴더와 계층
 
