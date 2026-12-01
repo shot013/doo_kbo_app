@@ -15,6 +15,10 @@ abstract final class AppConstants {
     return productionBaseUrl;
   }
 
+  /// Play 스토어의 앱 id (`android/app/build.gradle.kts`의 applicationId).
+  /// 강제 업데이트 공지에서 스토어의 앱 페이지를 열 때 쓴다.
+  static const String androidPackageName = 'com.kbo.app';
+
   static const Duration connectTimeout = Duration(seconds: 10);
   static const Duration receiveTimeout = Duration(seconds: 10);
 }
