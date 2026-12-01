@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/kbo_teams.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/date_label.dart';
 import '../../../../core/widgets/bottom_nav_spacer.dart';
@@ -12,7 +13,12 @@ import '../../../attendance/presentation/screens/my_attendance_screen.dart';
 import '../../../attendance/presentation/widgets/attendance_widgets.dart';
 import '../../../favorite_team/presentation/providers/favorite_team_providers.dart';
 import '../../../favorite_team/presentation/widgets/favorite_team_picker_sheet.dart';
+import '../../../game/domain/entities/season_opener.dart';
 import '../../../game/presentation/providers/game_providers.dart';
+import '../../../player_movement/domain/entities/player_movements.dart';
+import '../../../player_movement/presentation/providers/player_movement_providers.dart';
+import '../../../player_movement/presentation/screens/player_movements_screen.dart';
+import '../../../player_movement/presentation/widgets/movement_row.dart';
 import '../../../record/domain/entities/season_leaders.dart';
 import '../../../record/presentation/providers/record_providers.dart';
 import '../../../team/domain/entities/team_summary.dart';
@@ -42,6 +48,8 @@ class OffseasonHome extends ConsumerWidget {
         ref.invalidate(recentGameResultsProvider);
         ref.invalidate(teamListProvider);
         ref.invalidate(seasonLeadersProvider(year));
+        ref.invalidate(playerMovementsProvider);
+        ref.invalidate(seasonOpenerProvider(year + 1));
       },
       child: ListView(
         padding: EdgeInsets.zero,
@@ -50,7 +58,9 @@ class OffseasonHome extends ConsumerWidget {
             '${monthDayLabel(today)} (${koreanWeekday(today)})',
             style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
           ),
+          _OpeningCountdown(seasonYear: year + 1, today: today),
           const SizedBox(height: 16),
+          const _StoveLeagueCard(),
           _TeamReviewCard(year: year),
           const SizedBox(height: 28),
           _AttendanceCard(year: year),
@@ -128,17 +138,20 @@ class _WideButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.trailingIcon,
     this.primary = false,
   });
 
   final String label;
   final VoidCallback onPressed;
   final IconData? icon;
+  final IconData? trailingIcon;
   final bool primary;
 
   @override
   Widget build(BuildContext context) {
     final icon = this.icon;
+    final trailingIcon = this.trailingIcon;
     return SizedBox(
       width: double.infinity,
       child: FilledButton(
@@ -162,6 +175,10 @@ class _WideButton extends StatelessWidget {
               label,
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
+            if (trailingIcon != null) ...[
+              const SizedBox(width: 4),
+              Icon(trailingIcon, size: 18),
+            ],
           ],
         ),
       ),
@@ -634,6 +651,221 @@ class _LeaderTile extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 개막 카운트다운 띠. 다음 시즌 일정이 없거나 불러오지 못하면 숨긴다.
+class _OpeningCountdown extends ConsumerWidget {
+  const _OpeningCountdown({required this.seasonYear, required this.today});
+
+  final int seasonYear;
+  final String today;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ref
+        .watch(seasonOpenerProvider(seasonYear))
+        .when(
+          data: (opener) =>
+              opener == null ? const SizedBox.shrink() : _band(ref, opener),
+          loading: () => const SizedBox.shrink(),
+          error: (error, stackTrace) => const SizedBox.shrink(),
+        );
+  }
+
+  Widget _band(WidgetRef ref, SeasonOpener opener) {
+    final dDay = opener.dDayText(today);
+    if (dDay == null) return const SizedBox.shrink();
+    final favoriteTeamCode = ref.watch(favoriteTeamCodeProvider).value;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.calendar_month, color: AppColors.gold, size: 18),
+            const SizedBox(width: 8),
+            Text(
+              '${opener.seasonYear} 개막까지 ',
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 14,
+              ),
+            ),
+            Text(
+              dDay,
+              style: const TextStyle(
+                color: AppColors.gold,
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                opener.matchupText(favoriteTeamCode),
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 전력 보강 현황. MY팀의 영입·잔류·이탈 수와 최근 주요 이동 3건, MY팀이 없으면
+/// 전체 구단의 최근 3건. 이동이 하나도 없거나 불러오지 못하면 숨긴다.
+class _StoveLeagueCard extends ConsumerWidget {
+  const _StoveLeagueCard();
+
+  static const _recentCount = 3;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ref
+        .watch(playerMovementsProvider)
+        .when(
+          data: (data) => data.isEmpty
+              ? const SizedBox.shrink()
+              : _card(context, ref, data),
+          loading: () => const SizedBox.shrink(),
+          error: (error, stackTrace) => const SizedBox.shrink(),
+        );
+  }
+
+  Widget _card(BuildContext context, WidgetRef ref, PlayerMovements data) {
+    final favoriteTeamCode = ref.watch(favoriteTeamCodeProvider).value;
+    final team = favoriteTeamCode == null ? null : data.team(favoriteTeamCode);
+
+    void open() {
+      _trackCardTap(ref, 'stove_league');
+      context.pushNamed(
+        PlayerMovementsScreen.routeName,
+        queryParameters: {'team': ?favoriteTeamCode},
+      );
+    }
+
+    final rows = team == null
+        ? [
+            for (final m in data.league.take(_recentCount))
+              MovementRow(
+                movement: m,
+                caption: m.leagueViewCaption,
+                showTeamLogo: true,
+              ),
+          ]
+        : [
+            for (final m in team.recent(_recentCount))
+              MovementRow(movement: m, caption: m.teamViewCaption),
+          ];
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _SectionTitle(
+            '전력 보강 현황',
+            action: team == null ? '최근 소식' : 'MY팀 바꾸기',
+            onAction: team == null
+                ? null
+                : () => showFavoriteTeamPicker(context),
+          ),
+          _Card(
+            onTap: open,
+            child: Column(
+              children: [
+                if (team != null)
+                  Row(
+                    children: [
+                      TeamLogo(teamCode: team.teamCode, size: 28),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          kboTeamVisibleName(team.teamCode),
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      _CountChip('영입 ${team.incomingCount}', AppColors.accent),
+                      const SizedBox(width: 6),
+                      _CountChip('잔류 ${team.stayCount}', AppColors.gold),
+                      const SizedBox(width: 6),
+                      _CountChip(
+                        '이탈 ${team.outgoingCount}',
+                        AppColors.textMuted,
+                      ),
+                    ],
+                  ),
+                if (rows.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Text(
+                      '아직 등록된 주요 이동이 없어요.',
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 13,
+                      ),
+                    ),
+                  )
+                else
+                  for (var i = 0; i < rows.length; i++) ...[
+                    if (i > 0 || team != null)
+                      const Divider(height: 1, color: AppColors.surfaceHigh),
+                    rows[i],
+                  ],
+                const SizedBox(height: 12),
+                _WideButton(
+                  label: '전체 구단 현황 보기',
+                  trailingIcon: Icons.chevron_right,
+                  onPressed: open,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CountChip extends StatelessWidget {
+  const _CountChip(this.label, this.color);
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );

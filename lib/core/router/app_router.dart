@@ -17,6 +17,7 @@ import '../../features/home/presentation/screens/home_body.dart';
 import '../../features/main/presentation/screens/main_shell.dart';
 import '../../features/player/presentation/screens/player_detail_screen.dart';
 import '../../features/player/presentation/screens/player_section.dart';
+import '../../features/player_movement/presentation/screens/player_movements_screen.dart';
 import '../../features/record/presentation/screens/record_section.dart';
 import '../../features/standing/presentation/screens/standing_section.dart';
 import '../../features/team/presentation/screens/team_detail_screen.dart';
@@ -132,6 +133,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => GameSummaryScreen(
           initialGameId: state.uri.queryParameters['gameId'],
           date: state.uri.queryParameters['date'],
+        ),
+      ),
+      GoRoute(
+        path: PlayerMovementsScreen.routePath,
+        name: PlayerMovementsScreen.routeName,
+        builder: (context, state) => PlayerMovementsScreen(
+          initialTeamCode: state.uri.queryParameters['team'],
         ),
       ),
       GoRoute(

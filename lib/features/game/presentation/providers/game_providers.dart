@@ -9,11 +9,13 @@ import '../../domain/entities/game.dart';
 import '../../domain/entities/game_preview.dart';
 import '../../domain/entities/game_result.dart';
 import '../../domain/entities/game_stat.dart';
+import '../../domain/entities/season_opener.dart';
 import '../../domain/repositories/game_repository.dart';
 import '../../domain/usecases/get_game_preview.dart';
 import '../../domain/usecases/get_game_stats.dart';
 import '../../domain/usecases/get_games.dart';
 import '../../domain/usecases/get_recent_game_results.dart';
+import '../../domain/usecases/get_season_opener.dart';
 
 final gameRemoteDataSourceProvider = Provider<GameRemoteDataSource>((ref) {
   return GameRemoteDataSourceImpl(ref.watch(dioProvider));
@@ -129,3 +131,17 @@ class RecentGameResultsNotifier extends AsyncNotifier<List<GameResult>> {
     };
   }
 }
+
+final getSeasonOpenerProvider = Provider<GetSeasonOpener>((ref) {
+  return GetSeasonOpener(ref.watch(gameRepositoryProvider));
+});
+
+/// 다음 시즌 개막일과 그날 경기. 일정이 없으면 null.
+final seasonOpenerProvider = FutureProvider.autoDispose
+    .family<SeasonOpener?, int>((ref, seasonYear) async {
+      final result = await ref.read(getSeasonOpenerProvider).call(seasonYear);
+      return switch (result) {
+        Ok(:final value) => value,
+        Err(:final failure) => throw failure,
+      };
+    });
