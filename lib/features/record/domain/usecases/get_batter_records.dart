@@ -4,9 +4,12 @@ import '../entities/batter_record.dart';
 import '../repositories/record_repository.dart';
 
 class GetBatterRecordsParams {
-  const GetBatterRecordsParams({this.seasonYear});
+  const GetBatterRecordsParams({this.seasonYear, this.limit});
 
   final int? seasonYear;
+
+  /// 없으면 서버 기본값(20명).
+  final int? limit;
 }
 
 final class GetBatterRecords
@@ -17,6 +20,9 @@ final class GetBatterRecords
 
   @override
   Future<Result<List<BatterRecord>>> call(GetBatterRecordsParams params) {
-    return _repository.getBatterRecords(seasonYear: params.seasonYear);
+    return _repository.getBatterRecords(
+      seasonYear: params.seasonYear,
+      limit: params.limit,
+    );
   }
 }

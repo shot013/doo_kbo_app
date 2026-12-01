@@ -1,0 +1,622 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/date_label.dart';
+import '../../../../core/widgets/bottom_nav_spacer.dart';
+import '../../../../core/widgets/team_logo.dart';
+import '../../../attendance/presentation/providers/attendance_providers.dart';
+import '../../../attendance/presentation/screens/add_attendance_screen.dart';
+import '../../../attendance/presentation/screens/my_attendance_screen.dart';
+import '../../../attendance/presentation/widgets/attendance_widgets.dart';
+import '../../../favorite_team/presentation/providers/favorite_team_providers.dart';
+import '../../../favorite_team/presentation/widgets/favorite_team_picker_sheet.dart';
+import '../../../game/presentation/providers/game_providers.dart';
+import '../../../record/domain/entities/season_leaders.dart';
+import '../../../record/presentation/providers/record_providers.dart';
+import '../../../team/domain/entities/team_summary.dart';
+import '../../../team/presentation/providers/team_providers.dart';
+import '../../../team/presentation/screens/team_detail_screen.dart';
+import '../../../usage_metrics/presentation/providers/usage_metrics_providers.dart';
+import '../providers/home_mode_providers.dart';
+
+/// 비시즌 홈 카드 누름을 사용 지표 액션으로 남긴다 (킥오프 1605672 4장).
+void _trackCardTap(WidgetRef ref, String card) {
+  ref.read(usageTrackerProvider).action('home_card_tap', {'card': card});
+}
+
+/// 비시즌 홈 (킥오프 1605672 3장, 예상도 02·03). 오늘 경기도, 지난 7일 안에
+/// 끝난 경기도 없을 때 HOME에 보인다.
+class OffseasonHome extends ConsumerWidget {
+  const OffseasonHome({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final year = ref.watch(endedSeasonYearProvider);
+    final today = isoDate(ref.watch(clockProvider)());
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        ref.invalidate(todayGamesProvider);
+        ref.invalidate(recentGameResultsProvider);
+        ref.invalidate(teamListProvider);
+        ref.invalidate(seasonLeadersProvider(year));
+      },
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          Text(
+            '${monthDayLabel(today)} (${koreanWeekday(today)})',
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+          ),
+          const SizedBox(height: 16),
+          _TeamReviewCard(year: year),
+          const SizedBox(height: 28),
+          _AttendanceCard(year: year),
+          _LeadersCard(year: year),
+          const BottomNavSpacer(),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {this.action, this.onAction});
+
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final action = this.action;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          if (action != null)
+            GestureDetector(
+              onTap: onAction,
+              child: Text(
+                action,
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Card extends StatelessWidget {
+  const _Card({required this.child, this.onTap});
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(padding: const EdgeInsets.all(20), child: child),
+      ),
+    );
+  }
+}
+
+class _WideButton extends StatelessWidget {
+  const _WideButton({
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.primary = false,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final IconData? icon;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = this.icon;
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: primary ? AppColors.accent : AppColors.border,
+          foregroundColor: primary ? AppColors.onAccent : AppColors.textPrimary,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 18),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              label,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// MY팀 결산. MY팀이 없으면 리그 결산(우승팀, 상위 3팀)과 MY팀 고르기 버튼.
+/// 팀 목록을 불러오지 못하면 카드를 숨긴다.
+class _TeamReviewCard extends ConsumerWidget {
+  const _TeamReviewCard({required this.year});
+
+  final int year;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final teams = ref.watch(teamListProvider).value;
+    if (teams == null || teams.isEmpty) return const SizedBox.shrink();
+    final favoriteTeamCode = ref.watch(favoriteTeamCodeProvider).value;
+    final mine = teams.where((t) => t.teamCode == favoriteTeamCode).firstOrNull;
+
+    if (mine != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _SectionTitle('MY팀 $year 결산'),
+          _MyTeamReview(team: mine),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionTitle('$year 시즌 결산'),
+        _LeagueReview(year: year, teams: teams),
+      ],
+    );
+  }
+}
+
+class _MyTeamReview extends ConsumerWidget {
+  const _MyTeamReview({required this.team});
+
+  final TeamSummary team;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return _Card(
+      onTap: () {
+        _trackCardTap(ref, 'team_review');
+        context.pushNamed(
+          TeamDetailScreen.routeName,
+          pathParameters: {'code': team.teamCode},
+        );
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              TeamLogo(teamCode: team.teamCode, size: 44),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      team.teamName,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      team.rankText,
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.textMuted),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                team.recordText,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '승률 ${team.winRateText}',
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              _StatCell(label: '팀 타율', value: team.battingAverageText),
+              const SizedBox(width: 8),
+              _StatCell(label: '평균자책', value: team.era),
+              const SizedBox(width: 8),
+              _StatCell(label: '득점', value: '${team.runsScored}'),
+              const SizedBox(width: 8),
+              _StatCell(label: '실점', value: '${team.runsAllowed}'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatCell extends StatelessWidget {
+  const _StatCell({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceHigh,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 리그 결산: 시즌 마지막 경기(한국시리즈 끝 경기)의 승자를 우승팀으로, 순위
+/// 상위 3팀을 보인다.
+class _LeagueReview extends ConsumerWidget {
+  const _LeagueReview({required this.year, required this.teams});
+
+  final int year;
+  final List<TeamSummary> teams;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lastGame = ref.watch(recentGameResultsProvider).value?.firstOrNull;
+    final championCode = lastGame?.winnerTeamCode;
+    final championName = lastGame?.winnerTeamName;
+    final top3 = [...teams]..sort((a, b) => a.rank.compareTo(b.rank));
+
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (championCode != null && championName != null) ...[
+            Row(
+              children: [
+                TeamLogo(teamCode: championCode, size: 48),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$year 한국시리즈 우승',
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      championName,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+          ],
+          for (final team in top3.take(3))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 24,
+                    child: Text(
+                      '${team.rank}',
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  TeamLogo(teamCode: team.teamCode, size: 22),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      team.teamVisibleName,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    team.recordText,
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 14),
+          _WideButton(
+            label: 'MY팀 고르고 우리 팀 결산 보기',
+            primary: true,
+            onPressed: () {
+              _trackCardTap(ref, 'pick_team');
+              showFavoriteTeamPicker(context);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 나의 직관 요약. 기록이 없으면 지난 경기를 기록하도록 권한다.
+class _AttendanceCard extends ConsumerWidget {
+  const _AttendanceCard({required this.year});
+
+  final int year;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(attendanceRecordsProvider);
+    final favoriteTeamCode = ref.watch(favoriteTeamCodeProvider).value;
+    final season = list.seasonOf(year);
+    final last = season.records.firstOrNull;
+
+    void add() {
+      _trackCardTap(ref, 'attendance_add');
+      context.pushNamed(AddAttendanceScreen.routeName);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _SectionTitle('나의 직관 $year'),
+          if (last == null)
+            _Card(
+              child: Column(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.accent.withValues(alpha: 0.16),
+                    ),
+                    child: const Icon(Icons.stadium, color: AppColors.accent),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    '올해 다녀온 경기가 있나요?',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    '지금 기록해 두면 직관 승률과\n다녀온 구장을 볼 수 있어요',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                  ),
+                  const SizedBox(height: 16),
+                  _WideButton(
+                    label: '지난 직관 기록하기',
+                    icon: Icons.add,
+                    onPressed: add,
+                  ),
+                ],
+              ),
+            )
+          else
+            _Card(
+              onTap: () {
+                _trackCardTap(ref, 'attendance');
+                ref
+                    .read(selectedAttendanceSeasonProvider.notifier)
+                    .select(year);
+                context.goNamed(MyAttendanceScreen.routeName);
+              },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AttendanceSummaryCells(
+                    summary: season.summaryFor(favoriteTeamCode),
+                    showStadiumNames: false,
+                    cellColor: AppColors.surfaceHigh,
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    last.lastAttendanceText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _WideButton(
+                    label: '지난 직관 기록하기',
+                    icon: Icons.add,
+                    onPressed: add,
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 시즌 1위 (타율, 홈런, 평균자책, 승). 비었거나 불러오지 못하면 숨긴다.
+class _LeadersCard extends ConsumerWidget {
+  const _LeadersCard({required this.year});
+
+  final int year;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final leaders = ref.watch(seasonLeadersProvider(year)).value;
+    if (leaders == null || leaders.isEmpty) return const SizedBox.shrink();
+
+    void open() {
+      _trackCardTap(ref, 'season_leaders');
+      context.goNamed('records');
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionTitle('$year 시즌 1위', action: '기록 전체 보기', onAction: open),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 1.7,
+          children: [
+            for (final leader in leaders.leaders)
+              _LeaderTile(leader: leader, onTap: open),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _LeaderTile extends StatelessWidget {
+  const _LeaderTile({required this.leader, required this.onTap});
+
+  final SeasonLeader leader;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                leader.title,
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 12,
+                ),
+              ),
+              Text(
+                leader.value,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                leader.playerLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -5,9 +5,15 @@ import '../models/batter_record_model.dart';
 import '../models/pitcher_record_model.dart';
 
 abstract interface class RecordRemoteDataSource {
-  Future<List<BatterRecordModel>> getBatterRecords({int? seasonYear});
+  Future<List<BatterRecordModel>> getBatterRecords({
+    int? seasonYear,
+    int? limit,
+  });
 
-  Future<List<PitcherRecordModel>> getPitcherRecords({int? seasonYear});
+  Future<List<PitcherRecordModel>> getPitcherRecords({
+    int? seasonYear,
+    int? limit,
+  });
 }
 
 /// 실제 백엔드가 준비되면 사용할 구현체입니다.
@@ -18,11 +24,14 @@ class RecordRemoteDataSourceImpl implements RecordRemoteDataSource {
   final Dio _dio;
 
   @override
-  Future<List<BatterRecordModel>> getBatterRecords({int? seasonYear}) async {
+  Future<List<BatterRecordModel>> getBatterRecords({
+    int? seasonYear,
+    int? limit,
+  }) async {
     try {
       final response = await _dio.get<Map<String, dynamic>>(
         '/records/batters',
-        queryParameters: {'seasonYear': ?seasonYear},
+        queryParameters: {'seasonYear': ?seasonYear, 'limit': ?limit},
       );
       final data = response.data?['data'] as List<dynamic>? ?? const [];
       return data
@@ -36,11 +45,14 @@ class RecordRemoteDataSourceImpl implements RecordRemoteDataSource {
   }
 
   @override
-  Future<List<PitcherRecordModel>> getPitcherRecords({int? seasonYear}) async {
+  Future<List<PitcherRecordModel>> getPitcherRecords({
+    int? seasonYear,
+    int? limit,
+  }) async {
     try {
       final response = await _dio.get<Map<String, dynamic>>(
         '/records/pitchers',
-        queryParameters: {'seasonYear': ?seasonYear},
+        queryParameters: {'seasonYear': ?seasonYear, 'limit': ?limit},
       );
       final data = response.data?['data'] as List<dynamic>? ?? const [];
       return data
@@ -60,13 +72,19 @@ class RecordDummyDataSource implements RecordRemoteDataSource {
   const RecordDummyDataSource();
 
   @override
-  Future<List<BatterRecordModel>> getBatterRecords({int? seasonYear}) async {
+  Future<List<BatterRecordModel>> getBatterRecords({
+    int? seasonYear,
+    int? limit,
+  }) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     return _dummyBatterRecords;
   }
 
   @override
-  Future<List<PitcherRecordModel>> getPitcherRecords({int? seasonYear}) async {
+  Future<List<PitcherRecordModel>> getPitcherRecords({
+    int? seasonYear,
+    int? limit,
+  }) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     return _dummyPitcherRecords;
   }

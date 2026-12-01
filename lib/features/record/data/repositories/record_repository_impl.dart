@@ -14,7 +14,10 @@ class RecordRepositoryImpl implements RecordRepository {
   final NetworkInfo _networkInfo;
 
   @override
-  Future<Result<List<BatterRecord>>> getBatterRecords({int? seasonYear}) async {
+  Future<Result<List<BatterRecord>>> getBatterRecords({
+    int? seasonYear,
+    int? limit,
+  }) async {
     if (!await _networkInfo.isConnected) {
       return const Err(NetworkFailure());
     }
@@ -22,6 +25,7 @@ class RecordRepositoryImpl implements RecordRepository {
     try {
       final records = await _remoteDataSource.getBatterRecords(
         seasonYear: seasonYear,
+        limit: limit,
       );
       return Ok(records);
     } on ServerException catch (e) {
@@ -34,6 +38,7 @@ class RecordRepositoryImpl implements RecordRepository {
   @override
   Future<Result<List<PitcherRecord>>> getPitcherRecords({
     int? seasonYear,
+    int? limit,
   }) async {
     if (!await _networkInfo.isConnected) {
       return const Err(NetworkFailure());
@@ -42,6 +47,7 @@ class RecordRepositoryImpl implements RecordRepository {
     try {
       final records = await _remoteDataSource.getPitcherRecords(
         seasonYear: seasonYear,
+        limit: limit,
       );
       return Ok(records);
     } on ServerException catch (e) {

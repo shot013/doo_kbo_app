@@ -33,6 +33,20 @@ class GameResult extends Equatable {
   final List<PitcherDecision> pitchers;
 
   String get homeTeamVisibleName => shortTeamName(homeTeamName);
+
+  /// 이긴 팀 코드. 비기면 null. 시즌 마지막 경기(한국시리즈 끝 경기)의 승자가
+  /// 그 시즌 우승팀이다 (비시즌 홈 리그 결산).
+  String? get winnerTeamCode {
+    if (homeScore == awayScore) return null;
+    return homeScore > awayScore ? homeTeamCode : awayTeamCode;
+  }
+
+  /// 이긴 팀의 짧은 이름. 비기면 null.
+  String? get winnerTeamName {
+    if (homeScore == awayScore) return null;
+    return homeScore > awayScore ? homeTeamName : awayTeamName;
+  }
+
   String get awayTeamVisibleName => shortTeamName(awayTeamName);
 
   @override

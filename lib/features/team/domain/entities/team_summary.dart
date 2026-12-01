@@ -37,6 +37,25 @@ class TeamSummary extends Equatable {
 
   String get teamVisibleName => shortTeamName(teamName);
 
+  /// 예: `74승 67패 3무`
+  String get recordText => '$wins승 $losses패 $draws무';
+
+  /// 예: `.525`
+  String get winRateText => _trimLeadingZero(winRate);
+
+  /// 예: `.262`
+  String get battingAverageText => _trimLeadingZero(battingAverage);
+
+  /// 예: `4위 · 게임차 11.0`. 게임차가 없거나 0이면 순위만.
+  String get rankText {
+    final gb = gamesBehind.trim();
+    if (gb.isEmpty || gb == '-' || gb == '0' || gb == '0.0') return '$rank위';
+    return '$rank위 · 게임차 $gb';
+  }
+
+  static String _trimLeadingZero(String value) =>
+      value.startsWith('0.') ? value.substring(1) : value;
+
   @override
   List<Object?> get props => [
     teamCode,
