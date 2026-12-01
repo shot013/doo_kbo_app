@@ -7,7 +7,7 @@
 ```mermaid
 flowchart LR
   user([사용자]) --> app[직관 앱<br/>Flutter, Android]
-  app -- "경기·순위·기록·팀·선수 조회<br/>사용 지표 전송 (POST /app-events)" --> cf[CloudFront<br/>HTTPS 주소]
+  app -- "경기·순위·기록·팀·선수 조회<br/>진입 차단 공지 확인 (2.1.0부터)<br/>사용 지표 전송 (POST /app-events)" --> cf[CloudFront<br/>HTTPS 주소]
   cf --> server[운영 서버<br/>doo_kbo_scraping_server, EC2]
   old[2.0.0 이하 앱] -- "HTTP 15.164.113.221:3651" --> server
   server --> db[(PostgreSQL)]
@@ -15,6 +15,7 @@ flowchart LR
   app -- "화면 이동, 직관 체크" --> fa[Firebase Analytics]
   app -- 크래시 --> fc[Firebase Crashlytics]
   app <--> prefs[(휴대폰 저장소<br/>SharedPreferences)]
+  app -- "강제 업데이트 공지의 확인" --> store[Play 스토어 앱 페이지]
   admin[관리자 웹<br/>doo_kbo_admin] --> cf
 ```
 
@@ -39,7 +40,7 @@ flowchart TD
   teams --> teamDetail[팀 상세] --> playerDetail
 ```
 
-하단 탭 다섯 개는 탭마다 상태를 따로 유지하고, 나머지 상세 화면은 탭 없이 전체 화면으로 열립니다. 라우트는 `lib/core/router/app_router.dart` 한 곳에 등록합니다.
+하단 탭 다섯 개는 탭마다 상태를 따로 유지하고, 나머지 상세 화면은 탭 없이 전체 화면으로 열립니다. 라우트는 `lib/core/router/app_router.dart` 한 곳에 등록합니다. 진입 차단 공지 팝업은 라우트가 아니라 모든 화면 위에 뜨는 팝업입니다(6장).
 
 ## 3. 폴더와 계층
 
@@ -55,7 +56,7 @@ flowchart TD
   data --> core[core<br/>Dio, 오류 종류, Result, 색, 공통 위젯]
 ```
 
-기능마다 `presentation`(화면), `domain`(앱이 다루는 데이터와 규칙), `data`(서버·휴대폰 저장소와 주고받기) 세 층으로 나눕니다. `domain`은 다른 층을 모르는 순수 코드입니다. 기능 폴더: home, game, game_summary, standing, record, team, player, favorite_team, attendance, usage_metrics, main(탭 셸), example(새 기능 템플릿).
+기능마다 `presentation`(화면), `domain`(앱이 다루는 데이터와 규칙), `data`(서버·휴대폰 저장소와 주고받기) 세 층으로 나눕니다. `domain`은 다른 층을 모르는 순수 코드입니다. 기능 폴더: home, game, game_summary, standing, record, team, player, favorite_team, attendance, usage_metrics, entry_notice(진입 차단 공지), main(탭 셸), example(새 기능 템플릿).
 
 ## 4. 데이터 조회 흐름
 
@@ -95,7 +96,30 @@ flowchart LR
 
 앱은 이벤트를 휴대폰에 모았다가 묶음으로 보냅니다. 보내지 못해도 앱 사용에는 영향이 없고, 7일이 지난 이벤트는 서버가 받지 않으므로 보내기 전에 버립니다. 이벤트 형식은 정책서 6.3 "사용 지표 수집 형식", 서버 명세는 지라 KAN-43 댓글에 있습니다. 설치마다 만든 익명 id(installId)만 쓰고 개인 정보는 보내지 않습니다.
 
-## 6. 빌드와 배포
+## 6. 진입 차단 공지 흐름 (2.1.0부터)
+
+```mermaid
+sequenceDiagram
+  participant A as 앱 (EntryNoticeGate)
+  participant H as HOME 화면
+  participant API as 서버 GET /app-notices/active
+  participant P as 팝업
+  A->>H: 홈은 기다리지 않고 바로 그림
+  A->>API: 앱을 켤 때, 백그라운드에서 돌아올 때<br/>platform, appVersion
+  alt 3초 안에 공지가 옴
+    API-->>A: notice (점검 / 강제 업데이트 / 그 외)
+    A->>P: 닫을 수 없는 팝업 (바깥 터치·뒤로 가기 막음)
+    P->>P: 확인 → 강제 업데이트면 Play 스토어를 열고 → 앱 종료
+  else 공지 없음
+    API-->>A: notice: null → 떠 있던 팝업이면 닫음
+  else 3초 초과, 오류, 오프라인
+    A->>A: 막지 않음 (떠 있던 팝업은 그대로)
+  end
+```
+
+어떤 공지를 띄울지는 서버가 정하고(켜짐, 노출 기간, 강제 업데이트는 최소 버전), 앱은 받은 공지를 그대로 보여 줍니다. 서버가 답하지 않으면 앱을 막지 않고 평소처럼 들어갑니다. 팝업이 뜰 때와 확인을 누를 때 사용 지표(`entry_notice_shown`, `entry_notice_confirm`)를 남깁니다. 서버 명세는 지라 KAN-100 댓글, 화면 규칙은 정책서 4.6에 있습니다.
+
+## 7. 빌드와 배포
 
 ```mermaid
 flowchart LR

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/entry_notice/presentation/widgets/entry_notice_gate.dart';
 
 class App extends ConsumerWidget {
   const App({super.key});
@@ -16,6 +17,10 @@ class App extends ConsumerWidget {
       theme: AppTheme.dark,
       themeMode: ThemeMode.dark,
       routerConfig: router,
+      builder: (context, child) => EntryNoticeGate(
+        navigatorKey: rootNavigatorKey,
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

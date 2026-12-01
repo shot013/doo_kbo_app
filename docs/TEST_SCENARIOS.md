@@ -157,6 +157,22 @@ HOME `나의 직관` 카드로 엽니다. 기록은 기기에만 저장됩니다
 | MET-03 | 경기 요약 → `이 경기 직관했어요` → 다시 눌러 해제 → 즐겨찾기 팀 선택 → `background` | 관리자 웹 액션 순위에 `attendance_check`, `attendance_uncheck`, `favorite_team_set`이 보인다. |
 | MET-04 | `net off` → 화면 몇 개 이동 → `net on` → 60초 | 오프라인 동안 `[usage] 전송 실패`, 다시 연결되면 쌓인 이벤트가 전송된다. 앱 사용은 막히지 않는다. |
 
+### 진입 차단 공지 `NOTICE` (2.1.0부터)
+
+데이터 조건: 관리자 웹 "앱 공지"에서 공지를 켜고 끌 수 있어야 한다(서버 `GET /app-notices/active`, 지라 KAN-100 명세). 시나리오가 끝나면 켠 공지를 모두 끈다.
+
+| ID | 단계 | 기대 결과 |
+|---|---|---|
+| NOTICE-01 | 공지 모두 끔 → `logclear` → `restart` | dio 로그에 `/app-notices/active?platform=android&appVersion=2.1.0`이 찍히고, 팝업 없이 HOME이 열린다. |
+| NOTICE-02 | 점검 공지(시작·종료 있음) 켬 → `restart` | HOME 위에 `서버 점검 안내` 팝업, `점검 시간`에 한국 시간이 보인다. 팝업 바깥 탭과 `back`으로 닫히지 않는다. `확인`을 누르면 앱이 종료된다. |
+| NOTICE-03 | 점검 끄고 강제 업데이트(최소 버전 `9.0.0`) 켬 → `restart` → `확인` | 업데이트 팝업이 뜨고, 확인을 누르면 Play 스토어의 직관 앱 페이지가 열린 뒤 앱이 종료된다. (에뮬레이터에 Play 스토어가 없으면 브라우저의 스토어 페이지) |
+| NOTICE-04 | 최소 버전을 `2.1.0`으로 바꿈 → `restart` | 팝업 없이 HOME이 열린다(같은 버전은 막지 않음). |
+| NOTICE-05 | 점검·강제 업데이트(`9.0.0`)·그 외를 함께 켬 → `restart` | 점검 팝업 하나만 뜬다. 점검을 끄고 `restart`하면 강제 업데이트, 그것도 끄면 그 외가 뜬다. |
+| NOTICE-06 | 그 외 공지의 시작을 1시간 뒤로 예약 → `restart` | 팝업 없이 HOME이 열린다. 종료가 지난 공지도 뜨지 않는다. |
+| NOTICE-07 | 그 외 공지 켬 → `net off` → `restart` → `net on` | 오프라인이면 팝업 없이 HOME이 열린다(3초 안). 서버가 3초 안에 답하지 않을 때도 같다. |
+| NOTICE-08 | 공지 모두 끔 → 앱 켬 → 그 외 공지 켬 → `background` → `launch` | 돌아오면 다시 묻고 팝업이 뜬다. 공지를 끄고 다시 `background` → `launch`하면 팝업이 닫힌다. 공지 내용을 바꾸면 팝업 내용도 바뀐다. |
+| NOTICE-09 | NOTICE-02 ~ 03 뒤 앱 다시 켬 → 60초 | 관리자 웹 "앱 > 유저 액션"에 `entry_notice_shown`, `entry_notice_confirm`이 보인다(params `noticeId`, `noticeType`). |
+
 ### 화면 점검
 
 각 시나리오의 스크린샷에서 함께 봅니다.
