@@ -24,8 +24,12 @@ import '../../features/team/presentation/screens/team_section.dart';
 import '../../features/usage_metrics/presentation/providers/usage_metrics_providers.dart';
 import '../../features/usage_metrics/presentation/usage_route_observer.dart';
 
+/// 루트 내비게이터. 진입 차단 팝업([EntryNoticeGate])을 모든 화면 위에 띄울 때 쓴다.
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: '/',
     observers: [
       _RouteLoggingObserver(),
