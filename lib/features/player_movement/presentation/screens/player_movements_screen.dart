@@ -10,23 +10,6 @@ import '../../domain/entities/player_movements.dart';
 import '../providers/player_movement_providers.dart';
 import '../widgets/movement_row.dart';
 
-/// 화면에서 고른 구단. null이면 전체. 처음 값은 라우트의 `team`.
-final selectedMovementTeamProvider = NotifierProvider.autoDispose
-    .family<SelectedMovementTeamNotifier, String?, String?>(
-      SelectedMovementTeamNotifier.new,
-    );
-
-class SelectedMovementTeamNotifier extends Notifier<String?> {
-  SelectedMovementTeamNotifier(this._initial);
-
-  final String? _initial;
-
-  @override
-  String? build() => _initial;
-
-  void select(String? teamCode) => state = teamCode;
-}
-
 /// 전력 보강 현황 (정책서 5.10, 킥오프 1605672 3장, 예상도 08).
 class PlayerMovementsScreen extends ConsumerWidget {
   const PlayerMovementsScreen({this.initialTeamCode, super.key});

@@ -38,3 +38,20 @@ final playerMovementsProvider = FutureProvider<PlayerMovements>((ref) async {
     Err(:final failure) => throw failure,
   };
 });
+
+/// 화면에서 고른 구단. null이면 전체. 처음 값은 라우트의 `team`.
+final selectedMovementTeamProvider = NotifierProvider.autoDispose
+    .family<SelectedMovementTeamNotifier, String?, String?>(
+      SelectedMovementTeamNotifier.new,
+    );
+
+class SelectedMovementTeamNotifier extends Notifier<String?> {
+  SelectedMovementTeamNotifier(this._initial);
+
+  final String? _initial;
+
+  @override
+  String? build() => _initial;
+
+  void select(String? teamCode) => state = teamCode;
+}
