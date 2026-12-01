@@ -11,9 +11,9 @@ class _NavTab {
 
 const _tabs = [
   _NavTab(Icons.home, 'HOME'),
+  _NavTab(Icons.stadium, '나의 직관'),
   _NavTab(Icons.emoji_events, '순위'),
   _NavTab(Icons.bar_chart, '기록'),
-  _NavTab(Icons.groups, '팀'),
   _NavTab(Icons.person, '선수'),
 ];
 

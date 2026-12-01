@@ -131,6 +131,19 @@ class AttendanceRecordsNotifier extends Notifier<AttendanceList> {
   }
 }
 
+/// 나의 직관 탭에서 고른 시즌. null이면 기록이 있는 가장 최근 시즌(없으면 올해).
+final selectedAttendanceSeasonProvider =
+    NotifierProvider<SelectedAttendanceSeasonNotifier, int?>(
+      SelectedAttendanceSeasonNotifier.new,
+    );
+
+class SelectedAttendanceSeasonNotifier extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void select(int year) => state = year;
+}
+
 /// 경기 추가 화면에서 고른 날짜. null이면 최근 경기일(없으면 오늘).
 final addAttendanceDateProvider =
     NotifierProvider.autoDispose<AddAttendanceDateNotifier, String?>(

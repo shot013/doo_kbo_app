@@ -18,7 +18,8 @@ final _routes = [
   GoRoute(
     path: MyAttendanceScreen.routePath,
     name: MyAttendanceScreen.routeName,
-    builder: (context, state) => const MyAttendanceScreen(),
+    // 탭으로 쓰일 때는 MainShell이 Scaffold를 그린다.
+    builder: (context, state) => const Scaffold(body: MyAttendanceScreen()),
     routes: [
       GoRoute(
         path: AddAttendanceScreen.routePath,
@@ -71,20 +72,67 @@ void main() {
     expect(find.text('add screen'), findsOneWidget);
   });
 
-  testWidgets('lists records by season with the favorite team badge', (
-    tester,
-  ) async {
+  testWidgets(
+    'shows the latest season with summary cells and switches season',
+    (tester) async {
+      final harness = AttendanceHarness(
+        initialPrefs: {
+          'favorite_team_code': 'OB',
+          ..._stored([
+            _record('a', attendanceGame('20261126OBLG0')),
+            _record(
+              'c',
+              attendanceGame(
+                '20261120OBHH0',
+                date: '2026-11-20',
+                home: 'HH',
+                homeScore: 2,
+                awayScore: 6,
+                stadium: '대전',
+              ),
+            ),
+            _record(
+              'b',
+              attendanceGame('20250901OBLG0', date: '2025-09-01', homeScore: 1),
+            ),
+          ]),
+        },
+      );
+      await harness.pump(
+        tester,
+        routes: _routes,
+        initialLocation: MyAttendanceScreen.routePath,
+      );
+
+      expect(find.text('2026 시즌'), findsOneWidget);
+      expect(find.text('2경기'), findsOneWidget);
+      // 두산 팬: 3:5 패, 6:2 승.
+      expect(find.text('.500'), findsOneWidget);
+      expect(find.text('1승 1패'), findsOneWidget);
+      expect(find.text('2곳'), findsOneWidget);
+      expect(find.text('잠실 · 대전'), findsOneWidget);
+      expect(find.text('LG 5:3 두산'), findsOneWidget);
+      expect(find.text('LG 1:3 두산'), findsNothing);
+      expect(find.text('기록은 이 휴대폰에만 저장돼요. 앱을 지우면 함께 지워져요.'), findsOneWidget);
+
+      await tester.tap(find.text('2026 시즌'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2025 시즌').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('LG 1:3 두산'), findsOneWidget);
+      expect(find.text('LG 5:3 두산'), findsNothing);
+      expect(find.text('1.000'), findsOneWidget);
+
+      await tester.tap(find.text('LG 1:3 두산'));
+      await tester.pumpAndSettle();
+      expect(find.text('summary:2025-09-01:20250901OBLG0'), findsOneWidget);
+    },
+  );
+
+  testWidgets('asks for a favorite team in the win rate cell', (tester) async {
     final harness = AttendanceHarness(
-      initialPrefs: {
-        'favorite_team_code': 'OB',
-        ..._stored([
-          _record('a', attendanceGame('20261126OBLG0')),
-          _record(
-            'b',
-            attendanceGame('20250901OBLG0', date: '2025-09-01', homeScore: 1),
-          ),
-        ]),
-      },
+      initialPrefs: _stored([_record('a', attendanceGame('20261126OBLG0'))]),
     );
     await harness.pump(
       tester,
@@ -92,18 +140,8 @@ void main() {
       initialLocation: MyAttendanceScreen.routePath,
     );
 
-    expect(find.text('2경기'), findsOneWidget);
-    expect(find.text('2026 시즌'), findsOneWidget);
-    expect(find.text('2025 시즌'), findsOneWidget);
-    expect(find.text('LG 5:3 두산'), findsOneWidget);
-    // 두산 팬: 3:5 패, 3:1 승.
-    expect(find.text('패'), findsOneWidget);
-    expect(find.text('승'), findsOneWidget);
-    expect(find.text('기록은 이 휴대폰에만 저장돼요. 앱을 지우면 함께 지워져요.'), findsOneWidget);
-
-    await tester.tap(find.text('LG 5:3 두산'));
-    await tester.pumpAndSettle();
-    expect(find.text('summary:2026-11-26:20261126OBLG0'), findsOneWidget);
+    expect(find.text('-'), findsOneWidget);
+    expect(find.text('MY팀을 고르면 보여요'), findsOneWidget);
   });
 
   testWidgets('swipe removes a record and undo revives the same id', (

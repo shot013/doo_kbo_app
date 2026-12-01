@@ -26,21 +26,21 @@ flowchart LR
 ```mermaid
 flowchart TD
   shell[하단 탭 셸 MainShell] --> home[HOME]
+  shell --> attend[나의 직관]
   shell --> standings[순위]
   shell --> records[기록]
-  shell --> teams[팀]
   shell --> players[선수]
   home --> preview[경기 프리뷰]
   home --> summary[경기 요약]
-  home --> attend[나의 직관]
+  home --> attend
   attend --> add[경기 추가]
   attend --> summary
   records --> playerDetail[선수 상세]
   players --> playerDetail
-  teams --> teamDetail[팀 상세] --> playerDetail
+  standings --> teamDetail[팀 상세] --> playerDetail
 ```
 
-하단 탭 다섯 개는 탭마다 상태를 따로 유지하고, 나머지 상세 화면은 탭 없이 전체 화면으로 열립니다. 라우트는 `lib/core/router/app_router.dart` 한 곳에 등록합니다. 진입 차단 공지 팝업은 라우트가 아니라 모든 화면 위에 뜨는 팝업입니다(6장).
+하단 탭은 HOME, 나의 직관, 순위, 기록, 선수 순서입니다(2.2.0부터. 그전에는 나의 직관 대신 팀 탭이 있었고, 지금은 순위표의 팀 줄을 눌러 팀 상세로 갑니다). 탭마다 상태를 따로 유지하고, 나머지 상세 화면은 탭 없이 전체 화면으로 열립니다. 라우트는 `lib/core/router/app_router.dart` 한 곳에 등록합니다. 진입 차단 공지 팝업은 라우트가 아니라 모든 화면 위에 뜨는 팝업입니다(6장).
 
 ## 3. 폴더와 계층
 

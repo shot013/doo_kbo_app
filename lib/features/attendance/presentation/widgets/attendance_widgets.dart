@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/team_logo.dart';
 import '../../domain/entities/attendance_record.dart';
+import '../../domain/entities/attendance_summary.dart';
 
 /// 나의 직관 화면들의 카드 (surface, 모서리 20).
 class AttendanceCard extends StatelessWidget {
@@ -183,6 +184,119 @@ class AttendanceRow extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 직관 요약 세 칸: 직관 수, 직관 승률, 다녀온 구장 (정책서 5.10).
+/// 나의 직관 탭과 비시즌 홈 카드가 함께 쓴다.
+class AttendanceSummaryCells extends StatelessWidget {
+  const AttendanceSummaryCells({
+    required this.summary,
+    this.showStadiumNames = true,
+    this.cellColor = AppColors.surface,
+    super.key,
+  });
+
+  final AttendanceSummary summary;
+
+  /// 칸 배경. 카드 안에 놓을 때는 [AppColors.surfaceHigh].
+  final Color cellColor;
+
+  /// 구장 칸 아랫줄에 구장 이름을 보일지.
+  final bool showStadiumNames;
+
+  @override
+  Widget build(BuildContext context) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _SummaryCell(
+              color: cellColor,
+              value: summary.countText,
+              label: '직관',
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _SummaryCell(
+              color: cellColor,
+              value: summary.winRateText,
+              valueColor: summary.hasWinRate
+                  ? AppColors.accent
+                  : AppColors.textMuted,
+              label: '직관 승률',
+              caption: summary.winRateCaption,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _SummaryCell(
+              color: cellColor,
+              value: summary.stadiumCountText,
+              label: '다녀온 구장',
+              caption: showStadiumNames ? summary.stadiumCaption : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryCell extends StatelessWidget {
+  const _SummaryCell({
+    required this.color,
+    required this.value,
+    required this.label,
+    this.valueColor = AppColors.textPrimary,
+    this.caption,
+  });
+
+  final Color color;
+  final String value;
+  final String label;
+  final Color valueColor;
+  final String? caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final caption = this.caption;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              color: valueColor,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+          ),
+          if (caption != null && caption.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              caption,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+            ),
+          ],
+        ],
       ),
     );
   }

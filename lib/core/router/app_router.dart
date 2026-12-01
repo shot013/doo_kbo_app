@@ -20,7 +20,6 @@ import '../../features/player/presentation/screens/player_section.dart';
 import '../../features/record/presentation/screens/record_section.dart';
 import '../../features/standing/presentation/screens/standing_section.dart';
 import '../../features/team/presentation/screens/team_detail_screen.dart';
-import '../../features/team/presentation/screens/team_section.dart';
 import '../../features/usage_metrics/presentation/providers/usage_metrics_providers.dart';
 import '../../features/usage_metrics/presentation/usage_route_observer.dart';
 
@@ -59,6 +58,24 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: MyAttendanceScreen.routePath,
+                name: MyAttendanceScreen.routeName,
+                builder: (context, state) => const MyAttendanceScreen(),
+                routes: [
+                  // 경기 추가는 하단 탭 없이 전체 화면으로 연다.
+                  GoRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path: AddAttendanceScreen.routePath,
+                    name: AddAttendanceScreen.routeName,
+                    builder: (context, state) => const AddAttendanceScreen(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: '/standings',
                 name: 'standings',
                 builder: (context, state) => const StandingSection(),
@@ -71,15 +88,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/records',
                 name: 'records',
                 builder: (context, state) => const RecordSection(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/teams',
-                name: 'teams',
-                builder: (context, state) => const TeamSection(),
               ),
             ],
           ),
@@ -125,18 +133,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           initialGameId: state.uri.queryParameters['gameId'],
           date: state.uri.queryParameters['date'],
         ),
-      ),
-      GoRoute(
-        path: MyAttendanceScreen.routePath,
-        name: MyAttendanceScreen.routeName,
-        builder: (context, state) => const MyAttendanceScreen(),
-        routes: [
-          GoRoute(
-            path: AddAttendanceScreen.routePath,
-            name: AddAttendanceScreen.routeName,
-            builder: (context, state) => const AddAttendanceScreen(),
-          ),
-        ],
       ),
       GoRoute(
         path: TeamDetailScreen.routePath,

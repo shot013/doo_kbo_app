@@ -45,7 +45,7 @@ class AttendGameButton extends ConsumerWidget {
           context,
           message: attendanceAddedMessage,
           actionLabel: '보기',
-          onAction: () => context.pushNamed(MyAttendanceScreen.routeName),
+          onAction: () => context.goNamed(MyAttendanceScreen.routeName),
         );
       }
     }
