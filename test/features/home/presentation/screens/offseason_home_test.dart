@@ -8,7 +8,11 @@ import 'package:jikgwan/features/attendance/data/repositories/attendance_reposit
 import 'package:jikgwan/features/attendance/domain/entities/attendance_record.dart';
 import 'package:jikgwan/features/attendance/presentation/screens/add_attendance_screen.dart';
 import 'package:jikgwan/features/attendance/presentation/screens/my_attendance_screen.dart';
+import 'package:jikgwan/features/game/data/models/game_model.dart';
 import 'package:jikgwan/features/home/presentation/screens/home_body.dart';
+import 'package:jikgwan/features/player_movement/data/models/player_movement_model.dart';
+import 'package:jikgwan/features/player_movement/presentation/providers/player_movement_providers.dart';
+import 'package:jikgwan/features/player_movement/presentation/screens/player_movements_screen.dart';
 import 'package:jikgwan/features/record/data/datasources/record_remote_data_source.dart';
 import 'package:jikgwan/features/record/data/models/batter_record_model.dart';
 import 'package:jikgwan/features/record/data/models/pitcher_record_model.dart';
@@ -23,6 +27,9 @@ import 'package:jikgwan/features/usage_metrics/presentation/usage_tracker.dart';
 
 import '../../../../support/team_fixtures.dart';
 import '../../../attendance/attendance_test_helpers.dart';
+import '../../../player_movement/movement_fixtures.dart';
+import '../../../player_movement/presentation/player_movements_screen_test.dart'
+    show FakeMovements;
 
 class _FakeTeams implements TeamRemoteDataSource {
   @override
@@ -139,27 +146,44 @@ final _routes = [
     builder: (context, state) => const Text('records tab'),
   ),
   GoRoute(
+    path: PlayerMovementsScreen.routePath,
+    name: PlayerMovementsScreen.routeName,
+    builder: (context, state) =>
+        Text('movements:${state.uri.queryParameters['team']}'),
+  ),
+  GoRoute(
     path: TeamDetailScreen.routePath,
     name: TeamDetailScreen.routeName,
     builder: (context, state) => Text('team:${state.pathParameters['code']}'),
   ),
 ];
 
+/// 개막 일정을 정해 둘 수 있는 경기 데이터 소스.
+class _Games extends FakeGameDataSource {
+  _Games({super.results, this.opening = const []});
+
+  final List<GameModel> opening;
+
+  @override
+  Future<List<GameModel>> getSeasonOpeningGames(int seasonYear) async =>
+      opening;
+}
+
 /// 2026-11-08 한국시리즈 끝 경기(LG 승). 테스트의 오늘은 2026-11-28이라 비시즌.
-final _offseasonGames = FakeGameDataSource(
-  results: [
-    testResult(
-      '20261108LGSS0',
-      date: '2026-11-08',
-      home: 'SS',
-      homeName: '삼성 라이온즈',
-      away: 'LG',
-      awayName: 'LG 트윈스',
-      homeScore: 2,
-      awayScore: 4,
-    ),
-  ],
-);
+final _ksFinal = [
+  testResult(
+    '20261108LGSS0',
+    date: '2026-11-08',
+    home: 'SS',
+    homeName: '삼성 라이온즈',
+    away: 'LG',
+    awayName: 'LG 트윈스',
+    homeScore: 2,
+    awayScore: 4,
+  ),
+];
+
+final _offseasonGames = _Games(results: _ksFinal);
 
 Map<String, Object> _stored(List<AttendanceRecord> records) => {
   AttendanceRepositoryImpl.storageKey: jsonEncode({
@@ -180,6 +204,7 @@ void main() {
     FakeGameDataSource? games,
     Map<String, Object> prefs = const {},
     bool emptyRecords = false,
+    PlayerMovementsModel? movements,
   }) async {
     tracker = _RecordingTracker();
     records = _FakeRecords(empty: emptyRecords);
@@ -194,6 +219,16 @@ void main() {
         teamRemoteDataSourceProvider.overrideWithValue(_FakeTeams()),
         recordRemoteDataSourceProvider.overrideWithValue(records),
         usageTrackerProvider.overrideWithValue(tracker),
+        playerMovementRemoteDataSourceProvider.overrideWithValue(
+          FakeMovements(
+            movements ??
+                const PlayerMovementsModel(
+                  seasonYear: 2027,
+                  lastScrapedAt: null,
+                  movements: [],
+                ),
+          ),
+        ),
       ],
     );
     return harness;
@@ -281,5 +316,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('records tab'), findsOneWidget);
     expect(tracker.actions, ['home_card_tap:season_leaders']);
+  });
+
+  testWidgets('no movements or schedule hides the stove card and countdown', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    expect(find.text('전력 보강 현황'), findsNothing);
+    expect(find.textContaining('개막까지'), findsNothing);
+  });
+
+  testWidgets('favorite team sees its stove league card and countdown', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      games: _Games(
+        results: _ksFinal,
+        opening: [
+          testGame(
+            '20270327LGOB0',
+            date: '2027-03-27',
+            home: 'OB',
+            homeName: '두산 베어스',
+            away: 'LG',
+            awayName: 'LG 트윈스',
+          ),
+        ],
+      ),
+      prefs: {'favorite_team_code': 'OB'},
+      movements: sampleMovements(),
+    );
+
+    expect(find.text('2027 개막까지 '), findsOneWidget);
+    expect(find.text('D-119'), findsOneWidget);
+    expect(find.text('3.27 (토) 두산 vs LG'), findsOneWidget);
+    expect(find.text('전력 보강 현황'), findsOneWidget);
+    expect(find.text('영입 1'), findsOneWidget);
+    expect(find.text('잔류 1'), findsOneWidget);
+    expect(find.text('이탈 1'), findsOneWidget);
+    expect(find.text('KT에서 이적'), findsOneWidget);
+
+    await tester.tap(find.text('전체 구단 현황 보기'));
+    await tester.pumpAndSettle();
+    expect(find.text('movements:OB'), findsOneWidget);
+    expect(tracker.actions, ['home_card_tap:stove_league']);
+  });
+
+  testWidgets('without a favorite team the card shows league news', (
+    tester,
+  ) async {
+    await pump(tester, movements: sampleMovements());
+
+    expect(find.text('최근 소식'), findsOneWidget);
+    expect(find.text('KT → 두산'), findsOneWidget);
+    expect(find.text('NC로 이적'), findsNothing);
   });
 }

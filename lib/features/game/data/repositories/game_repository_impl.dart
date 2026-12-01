@@ -86,4 +86,20 @@ class GameRepositoryImpl implements GameRepository {
       return const Err(UnknownFailure());
     }
   }
+
+  @override
+  Future<Result<List<Game>>> getSeasonOpeningGames(int seasonYear) async {
+    if (!await _networkInfo.isConnected) {
+      return const Err(NetworkFailure());
+    }
+
+    try {
+      final games = await _remoteDataSource.getSeasonOpeningGames(seasonYear);
+      return Ok(games);
+    } on ServerException catch (e) {
+      return Err(ServerFailure(e.message));
+    } catch (_) {
+      return const Err(UnknownFailure());
+    }
+  }
 }

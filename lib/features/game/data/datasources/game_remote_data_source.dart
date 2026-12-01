@@ -21,6 +21,9 @@ abstract interface class GameRemoteDataSource {
   Future<List<GameResultModel>> getRecentGameResults({String? date});
 
   Future<GamePreviewModel> getGamePreview(String gameId);
+
+  /// [seasonYear] 정규시즌의 앞 경기들 (경기 시각 순). 일정이 없으면 빈 목록.
+  Future<List<GameModel>> getSeasonOpeningGames(int seasonYear);
 }
 
 /// 실제 백엔드가 준비되면 사용할 구현체입니다.
@@ -36,6 +39,28 @@ class GameRemoteDataSourceImpl implements GameRemoteDataSource {
       final response = await _dio.get<Map<String, dynamic>>(
         '/games',
         queryParameters: {'seasonYear': ?seasonYear, 'gameDate': ?gameDate},
+      );
+      final data = response.data?['data'] as List<dynamic>? ?? const [];
+      return data
+          .map((json) => GameModel.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } on DioException {
+      throw const ServerException();
+    }
+  }
+
+  /// 개막일 경기는 5경기라 넉넉히 10경기를 받는다 (KAN-113 명세 v1 2장).
+  @override
+  Future<List<GameModel>> getSeasonOpeningGames(int seasonYear) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/games',
+        queryParameters: {
+          'seasonYear': seasonYear,
+          'series': 'REGULAR',
+          'sortBy': 'scheduledAt',
+          'limit': 10,
+        },
       );
       final data = response.data?['data'] as List<dynamic>? ?? const [];
       return data
@@ -104,6 +129,10 @@ class GameDummyDataSource implements GameRemoteDataSource {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     return _dummyGames;
   }
+
+  @override
+  Future<List<GameModel>> getSeasonOpeningGames(int seasonYear) async =>
+      const [];
 
   @override
   Future<List<GameStatModel>> getGameStats(String gameId) async {
