@@ -43,7 +43,7 @@ flowchart LR
 | UI | Material 3 다크 테마, flutter_svg 2 (구단 로고), 색은 `AppColors` 토큰으로만 사용 ([docs/DESIGN_TOKENS.md](docs/DESIGN_TOKENS.md)) |
 | 모니터링 | Firebase Analytics, Firebase Crashlytics |
 | 코드 품질 | flutter_lints + 엄격한 `analysis_options.yaml` (strict-casts, strict-inference 등), equatable, `flutter test` |
-| CI/CD | GitHub Actions — PR마다 포맷 체크 → `flutter analyze` → `flutter test` → 릴리즈 빌드 검증, `main`에 머지되면 fastlane으로 Play Console 비공개 테스트 트랙에 업로드 (빌드 번호는 Play Console의 최대 versionCode + 1로 자동 결정) |
+| CI/CD | GitHub Actions — `main`으로의 릴리스 PR과 `main` push에서 포맷 체크 → `flutter analyze` → `flutter test` → 릴리즈 빌드 검증, `main`에 머지되면 fastlane으로 Play Console 비공개 테스트 트랙에 업로드 (빌드 번호는 Play Console의 최대 versionCode + 1로 자동 결정) |
 | 백엔드 | 자체 API 서버 (`doo_kbo_scraping_server`, Nest.js) — KBO 데이터를 스크래핑해 JSON으로 제공 |
 | AI 개발 환경 | Claude Code + 공용 하네스 [doo_kbo_harness_kit](https://github.com/shot013/doo_kbo_harness_kit) |
 
@@ -132,7 +132,8 @@ flowchart TD
   COMMIT -.->|"git 명령 전 훅"| GUARD["guard-git<br/>브랜치명 · 커밋 메시지 형식<br/>main 직접 push · git config 차단"]
   COMMIT --> CONFLICT["develop과 충돌 확인<br/>git fetch · git merge-tree"]
   CONFLICT --> PR["PR 링크 생성<br/>base = develop, PR 템플릿 채움"]
-  PR --> CI["GitHub Actions CI<br/>포맷 → analyze → test → 릴리즈 빌드"]
+  PR --> REVIEW["AI 리뷰어 검토 후 develop에 스쿼시 머지<br/>(develop PR에는 CI 없음)"]
+  REVIEW -.->|"릴리스 PR develop → main"| CI["GitHub Actions CI<br/>포맷 → analyze → test → 릴리즈 빌드"]
 ```
 
 규칙을 어디에 두는지는 비용을 기준으로 정합니다. 매 턴 컨텍스트에 들어가는 규칙은 최소로 두고,
