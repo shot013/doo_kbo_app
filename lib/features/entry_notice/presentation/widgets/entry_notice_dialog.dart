@@ -19,7 +19,7 @@ class EntryNoticeDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, iconColor) = switch (notice.type) {
-      EntryNoticeType.maintenance => (Icons.construction, AppColors.gold),
+      EntryNoticeType.maintenance => (Icons.construction, AppColors.retain),
       EntryNoticeType.forceUpdate => (Icons.system_update, AppColors.accent),
       EntryNoticeType.etc => (Icons.campaign, AppColors.textPrimary),
     };
@@ -111,7 +111,7 @@ class EntryNoticeDialog extends StatelessWidget {
                   disabledBackgroundColor: AppColors.accent,
                   disabledForegroundColor: AppColors.onAccent,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
                     fontSize: 16,

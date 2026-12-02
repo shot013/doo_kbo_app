@@ -134,9 +134,7 @@ class _TeamGrid extends ConsumerWidget {
           child: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: isSelected
-                  ? AppColors.accent.withValues(alpha: 0.16)
-                  : null,
+              color: isSelected ? AppColors.accentSoft : null,
               borderRadius: BorderRadius.circular(16),
               border: isSelected
                   ? Border.all(color: AppColors.accent, width: 1.5)

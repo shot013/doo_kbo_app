@@ -52,7 +52,7 @@ class AttendGameButton extends ConsumerWidget {
 
     return SizedBox(
       width: double.infinity,
-      height: 44,
+      height: 48,
       child: OutlinedButton.icon(
         onPressed: onPressed,
         icon: Icon(
@@ -69,15 +69,13 @@ class AttendGameButton extends ConsumerWidget {
           ),
         ),
         style: OutlinedButton.styleFrom(
-          backgroundColor: attended
-              ? AppColors.accent.withValues(alpha: 0.16)
-              : null,
+          backgroundColor: attended ? AppColors.accentSoft : null,
           side: BorderSide(
             color: attended ? AppColors.accent : AppColors.border,
             width: 1.5,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
       ),

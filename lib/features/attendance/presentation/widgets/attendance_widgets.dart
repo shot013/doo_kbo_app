@@ -5,7 +5,7 @@ import '../../../../core/widgets/team_logo.dart';
 import '../../domain/entities/attendance_record.dart';
 import '../../domain/entities/attendance_summary.dart';
 
-/// 나의 직관 화면들의 카드 (surface, 모서리 20).
+/// 나의 직관 화면들의 카드 (surface, 모서리 16, 옅은 테두리).
 class AttendanceCard extends StatelessWidget {
   const AttendanceCard({
     required this.child,
@@ -20,13 +20,16 @@ class AttendanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final borderColor = this.borderColor;
     return Container(
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor ?? AppColors.surface, width: 1.5),
+        borderRadius: BorderRadius.circular(16),
+        border: borderColor == null
+            ? Border.all(color: AppColors.line)
+            : Border.all(color: borderColor, width: 1.5),
       ),
       child: child,
     );
@@ -269,7 +272,8 @@ class _SummaryCell extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.line),
       ),
       child: Column(
         children: [

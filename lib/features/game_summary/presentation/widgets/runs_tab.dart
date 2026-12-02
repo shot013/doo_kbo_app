@@ -217,8 +217,8 @@ class InningRunsChart extends StatelessWidget {
         draw || lineScore.winnerTeamCode == lineScore.home.teamCode;
     final top = homeOnTop ? lineScore.home : lineScore.away;
     final bottom = homeOnTop ? lineScore.away : lineScore.home;
-    final topColor = draw ? AppColors.textMuted : AppColors.accent;
-    const bottomColor = AppColors.textMuted;
+    final topColor = draw ? AppColors.chartOpponent : AppColors.accent;
+    const bottomColor = AppColors.chartOpponent;
 
     final count = lineScore.inningCount;
     final innings = [for (var i = 1; i <= count; i++) i];
@@ -400,8 +400,22 @@ class ScoringPlaysCard extends StatelessWidget {
                   TeamLogo(teamCode: play.teamCode, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      play.descriptionText,
+                    // 역전은 초록, 동점은 파랑 (KAN-128 예상도 04).
+                    child: Text.rich(
+                      TextSpan(
+                        text: play.description,
+                        children: [
+                          if (play.tag case final tag?)
+                            TextSpan(
+                              text: ' ($tag)',
+                              style: TextStyle(
+                                color: play.isReversal
+                                    ? AppColors.accent
+                                    : AppColors.info,
+                              ),
+                            ),
+                        ],
+                      ),
                       style: const TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 14,

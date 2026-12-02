@@ -41,13 +41,14 @@ class MyAttendanceSection extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
           onTap: open,
           child: Ink(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.line),
             ),
             child: Row(
               children: [
@@ -55,8 +56,8 @@ class MyAttendanceSection extends ConsumerWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.accent.withValues(alpha: 0.16),
+                    color: AppColors.accentSoft,
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
                     Icons.stadium_outlined,

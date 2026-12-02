@@ -263,7 +263,7 @@ class _PitcherTable extends StatelessWidget {
                     pitcher.entryLabel,
                     style: TextStyle(
                       color: pitcher.highlightsEntry
-                          ? AppColors.accent
+                          ? AppColors.textPrimary
                           : AppColors.textMuted,
                       fontSize: 13,
                       fontWeight: pitcher.highlightsEntry

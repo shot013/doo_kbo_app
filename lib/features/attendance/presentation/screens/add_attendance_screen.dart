@@ -211,7 +211,7 @@ class _GameTile extends ConsumerWidget {
     }
 
     return InkWell(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(16),
       // 이미 추가한 경기는 취소·연기됐어도 뺄 수 있게 둔다.
       onTap: attended
           ? () => notifier.uncheck(game.id, AttendanceSource.addScreen)

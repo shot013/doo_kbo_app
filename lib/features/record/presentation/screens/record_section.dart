@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/bottom_nav_spacer.dart';
 import '../../domain/entities/record_category.dart';
 import '../providers/record_providers.dart';
@@ -51,7 +52,10 @@ class _BatterLeaderboard extends ConsumerWidget {
     final recordsAsync = ref.watch(batterRecordListProvider);
 
     return recordsAsync.when(
-      data: (records) => BatterRecordTable(records: records),
+      data: (records) => AppCard(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        child: BatterRecordTable(records: records),
+      ),
       loading: () => const Padding(
         padding: EdgeInsets.symmetric(vertical: 40),
         child: Center(
@@ -79,7 +83,10 @@ class _PitcherLeaderboard extends ConsumerWidget {
     final recordsAsync = ref.watch(pitcherRecordListProvider);
 
     return recordsAsync.when(
-      data: (records) => PitcherRecordTable(records: records),
+      data: (records) => AppCard(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        child: PitcherRecordTable(records: records),
+      ),
       loading: () => const Padding(
         padding: EdgeInsets.symmetric(vertical: 40),
         child: Center(

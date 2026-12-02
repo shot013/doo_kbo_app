@@ -172,6 +172,12 @@ void main() {
       expect(play().inningText, '6회말');
       expect(play().scoreText, '4:3');
     });
+
+    test('tag is 역전, 동점 or null', () {
+      expect(play(isReversal: true).tag, '역전');
+      expect(play(isTying: true).tag, '동점');
+      expect(play().tag, isNull);
+    });
   });
 
   group('PinchHitterSummary.lineLabel', () {

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/matchup_row.dart';
 import '../../../../core/widgets/team_logo.dart';
 import '../../../game/domain/entities/best_performer.dart';
 import '../../../game/domain/entities/game_result.dart';
@@ -23,15 +24,31 @@ class RecentGameSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '최근 경기 결과${games.isEmpty ? '' : ' ${games.first.gameDate}'}',
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            const Expanded(
+              child: Text(
+                '최근 경기 결과',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            if (games.isNotEmpty)
+              Text(
+                games.first.gameDate,
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 13,
+                ),
+              ),
+          ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         resultsAsync.when(
           data: (games) => games.isEmpty
               ? const _RecentGameCardShell(
@@ -46,7 +63,7 @@ class RecentGameSection extends ConsumerWidget {
                         (game) => Column(
                           children: [
                             _RecentGameCard(game: game),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 10),
                           ],
                         ),
                       )
@@ -78,10 +95,11 @@ class _RecentGameCardShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.line),
       ),
       child: child,
     );
@@ -105,83 +123,17 @@ class _RecentGameCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                TeamLogo(teamCode: game.homeTeamCode, size: 40),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Column(
-                    children: [
-                      Container(
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          game.homeTeamVisibleName,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      if (game
-                          .getPitchersByTeam(game.homeTeamCode)
-                          .isNotEmpty) ...[
-                        Container(
-                          alignment: Alignment.centerRight,
-                          child: _PitcherDecisionsRow(
-                            pitchers: game.getPitchersByTeam(game.homeTeamCode),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                Container(
-                  alignment: Alignment.center,
-                  child: Text(
-                    '  ${game.homeScore} : ${game.awayScore}  ',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                Flexible(
-                  child: Column(
-                    children: [
-                      Container(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          game.awayTeamVisibleName,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      if (game
-                          .getPitchersByTeam(game.awayTeamCode)
-                          .isNotEmpty) ...[
-                        Container(
-                          alignment: Alignment.centerLeft,
-                          child: _PitcherDecisionsRow(
-                            pitchers: game.getPitchersByTeam(game.awayTeamCode),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 6),
-                TeamLogo(teamCode: game.awayTeamCode, size: 40),
-              ],
+            MatchupRow(
+              homeTeamCode: game.homeTeamCode,
+              homeName: game.homeTeamVisibleName,
+              homeSub: _decisions(game.getPitchersByTeam(game.homeTeamCode)),
+              awayTeamCode: game.awayTeamCode,
+              awayName: game.awayTeamVisibleName,
+              awaySub: _decisions(game.getPitchersByTeam(game.awayTeamCode)),
+              center: ScoreText(home: game.homeScore, away: game.awayScore),
             ),
             if (game.bestPerformer != null) ...[
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
               _BestPerformerRow(bestPerformer: game.bestPerformer!),
             ],
           ],
@@ -190,6 +142,9 @@ class _RecentGameCard extends StatelessWidget {
     );
   }
 }
+
+Widget? _decisions(List<PitcherDecision> pitchers) =>
+    pitchers.isEmpty ? null : _PitcherDecisionsRow(pitchers: pitchers);
 
 class _PitcherDecisionsRow extends StatelessWidget {
   const _PitcherDecisionsRow({required this.pitchers});
@@ -210,16 +165,16 @@ class _PitcherDecisionsRow extends StatelessWidget {
                   _decisionLabel(pitcher.decision),
                   style: TextStyle(
                     color: _decisionColor(pitcher.decision),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(width: 2),
                 Text(
                   pitcher.playerName,
                   style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 11,
+                    color: AppColors.textMuted,
+                    fontSize: 12,
                   ),
                 ),
               ],
@@ -240,10 +195,10 @@ class _PitcherDecisionsRow extends StatelessWidget {
 
   Color _decisionColor(PitcherDecisionType decision) {
     return switch (decision) {
-      PitcherDecisionType.win => const Color.fromARGB(255, 126, 152, 223),
-      PitcherDecisionType.loss => const Color.fromARGB(255, 161, 88, 88),
-      PitcherDecisionType.save => const Color.fromARGB(255, 101, 139, 111),
-      PitcherDecisionType.hold => const Color.fromARGB(255, 115, 208, 224),
+      PitcherDecisionType.win => AppColors.accent,
+      PitcherDecisionType.loss => AppColors.textMuted,
+      PitcherDecisionType.save => AppColors.info,
+      PitcherDecisionType.hold => AppColors.info,
     };
   }
 }
@@ -261,15 +216,15 @@ class _BestPerformerRow extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.border,
-            borderRadius: BorderRadius.circular(8),
+            color: AppColors.accentSoft,
+            borderRadius: BorderRadius.circular(6),
           ),
           child: const Text(
             '베스트 활약',
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: AppColors.accent,
               fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
               height: 1.0,
             ),
           ),
@@ -280,9 +235,11 @@ class _BestPerformerRow extends StatelessWidget {
         Expanded(
           child: Text(
             '${bestPerformer.playerName} · ${bestPerformer.line}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 14,
+              color: AppColors.textMuted,
+              fontSize: 13,
               height: 1.0,
             ),
           ),
