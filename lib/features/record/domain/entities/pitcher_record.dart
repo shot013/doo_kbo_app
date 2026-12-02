@@ -25,6 +25,9 @@ class PitcherRecord extends Equatable {
   final int losses;
   final int saves;
 
+  /// 기록 표의 승패 칸. 예: `13승 10패`
+  String get winLossText => '$wins승 $losses패';
+
   @override
   List<Object?> get props => [
     rank,

@@ -39,6 +39,6 @@ void main() {
     );
 
     expect(find.text('순위'), findsOneWidget);
-    expect(find.byType(GestureDetector), findsNothing);
+    expect(find.byType(InkWell), findsNothing);
   });
 }
