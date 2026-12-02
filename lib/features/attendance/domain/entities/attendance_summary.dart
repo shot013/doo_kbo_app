@@ -1,0 +1,90 @@
+import 'package:equatable/equatable.dart';
+
+import 'attendance_record.dart';
+
+/// 한 시즌의 직관 요약 세 칸 (킥오프 1605672 3장, 정책서 5.10).
+///
+/// 휴대폰에 저장된 기록만으로 계산한다. 직관 승률은 MY팀이 뛴 끝난 경기의
+/// 승 ÷ (승 + 패)이고 무승부와 취소·연기·끝나지 않은 경기는 뺀다.
+class AttendanceSummary extends Equatable {
+  const AttendanceSummary({
+    required this.count,
+    required this.wins,
+    required this.losses,
+    required this.hasFavoriteTeam,
+    required this.stadiums,
+  });
+
+  /// [records]는 한 시즌의 살아 있는 기록. 최근 경기 순이면 [stadiums]도 최근에
+  /// 간 구장 순이 된다.
+  factory AttendanceSummary.of(
+    List<AttendanceRecord> records, {
+    required String? favoriteTeamCode,
+  }) {
+    var wins = 0;
+    var losses = 0;
+    final stadiums = <String>[];
+    for (final record in records) {
+      switch (record.badgeFor(favoriteTeamCode)) {
+        case AttendanceBadge.win:
+          wins++;
+        case AttendanceBadge.loss:
+          losses++;
+        default:
+          break;
+      }
+      final stadium = record.stadium?.trim();
+      if (stadium != null &&
+          stadium.isNotEmpty &&
+          !stadiums.contains(stadium)) {
+        stadiums.add(stadium);
+      }
+    }
+    return AttendanceSummary(
+      count: records.length,
+      wins: wins,
+      losses: losses,
+      hasFavoriteTeam: favoriteTeamCode != null,
+      stadiums: List.unmodifiable(stadiums),
+    );
+  }
+
+  final int count;
+  final int wins;
+  final int losses;
+  final bool hasFavoriteTeam;
+
+  /// 다녀온 구장 (같은 구장은 한 번).
+  final List<String> stadiums;
+
+  /// 예: `7경기`
+  String get countText => '$count경기';
+
+  bool get hasWinRate => wins + losses > 0;
+
+  /// 예: `.571`, `1.000`. 계산할 경기가 없으면 `-`.
+  String get winRateText {
+    if (!hasWinRate) return '-';
+    final rate = (wins / (wins + losses)).toStringAsFixed(3);
+    return rate.startsWith('0') ? rate.substring(1) : rate;
+  }
+
+  /// 승률 칸 아랫줄. 예: `4승 3패`. MY팀이 없으면 고르라는 안내.
+  String get winRateCaption {
+    if (!hasFavoriteTeam) return 'MY팀을 고르면 보여요';
+    if (!hasWinRate) return 'MY팀 경기 기록이 없어요';
+    return '$wins승 $losses패';
+  }
+
+  /// 예: `3곳`
+  String get stadiumCountText => '${stadiums.length}곳';
+
+  /// 구장 칸 아랫줄. 예: `잠실 · 대전 · 수원`. 넷 이상이면 앞의 셋과 `외 N`.
+  String get stadiumCaption {
+    if (stadiums.length <= 3) return stadiums.join(' · ');
+    return '${stadiums.take(3).join(' · ')} 외 ${stadiums.length - 3}';
+  }
+
+  @override
+  List<Object?> get props => [count, wins, losses, hasFavoriteTeam, stadiums];
+}

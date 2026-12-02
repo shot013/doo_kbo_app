@@ -16,6 +16,10 @@ analyzer:
     strict-raw-types: true
   errors:
     invalid_annotation_target: ignore
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
 
 linter:
   # 6인 이상이 함께 작업하는 프로젝트이므로 flutter_lints 기본 세트보다

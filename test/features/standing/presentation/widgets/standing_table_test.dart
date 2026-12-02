@@ -40,4 +40,40 @@ void main() {
       expect(find.text('0.0'), findsOneWidget);
     },
   );
+
+  testWidgets('opens the tapped team', (tester) async {
+    String? tapped;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StandingTable(
+            standings: const [_lg],
+            favoriteTeamCode: 'LG',
+            onTeamTap: (code) => tapped = code,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+    await tester.tap(find.text('LG'));
+    expect(tapped, 'LG');
+  });
 }
+
+const _lg = Standing(
+  seasonYear: 2026,
+  teamCode: 'LG',
+  teamName: 'LG 트윈스',
+  rank: 1,
+  gamesPlayed: 110,
+  wins: 65,
+  losses: 44,
+  draws: 1,
+  winRate: '0.596',
+  gamesBehind: '0.0',
+  streak: null,
+  last10: null,
+  homeRecord: null,
+  awayRecord: null,
+);

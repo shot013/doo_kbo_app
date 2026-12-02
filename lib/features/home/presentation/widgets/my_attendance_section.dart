@@ -7,7 +7,7 @@ import '../../../attendance/presentation/providers/attendance_providers.dart';
 import '../../../attendance/presentation/screens/my_attendance_screen.dart';
 
 /// HOME의 나의 직관 카드 (정책서 5.9). 직관 수와 마지막 직관을 보이고, 누르면
-/// 나의 직관 목록을 연다.
+/// 나의 직관 탭으로 간다.
 class MyAttendanceSection extends ConsumerWidget {
   const MyAttendanceSection({super.key});
 
@@ -15,7 +15,7 @@ class MyAttendanceSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(attendanceRecordsProvider);
     final last = list.last;
-    void open() => context.pushNamed(MyAttendanceScreen.routeName);
+    void open() => context.goNamed(MyAttendanceScreen.routeName);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
