@@ -6,11 +6,13 @@ import '../../../../core/error/failures.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/team_logo.dart';
 import '../../../favorite_team/presentation/providers/favorite_team_providers.dart';
+import '../../domain/entities/player_movement.dart';
 import '../../domain/entities/player_movements.dart';
 import '../providers/player_movement_providers.dart';
 import '../widgets/movement_row.dart';
 
-/// 전력 보강 현황 (정책서 5.10, 킥오프 1605672 3장, 예상도 08).
+/// 전력 보강 현황 (정책서 5.10, 킥오프 1605672·2031617 3장, 예상도
+/// stove-league-all-workflow/01).
 class PlayerMovementsScreen extends ConsumerWidget {
   const PlayerMovementsScreen({this.initialTeamCode, super.key});
 
@@ -56,6 +58,7 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(selectedMovementTeamProvider(initialTeamCode));
+    final kind = ref.watch(selectedMovementKindProvider);
     final favorite = ref.watch(favoriteTeamCodeProvider).value;
     // MY팀을 전체 바로 뒤에 둔다.
     final teams = [
@@ -100,11 +103,26 @@ class _Body extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final k in MovementKind.values)
+                _KindChip(
+                  label: k.label,
+                  selected: kind == k,
+                  onTap: () =>
+                      ref.read(selectedMovementKindProvider.notifier).select(k),
+                ),
+            ],
+          ),
+        ),
         const SizedBox(height: 16),
         if (selected == null)
-          _LeagueView(data: data)
+          _LeagueView(recent: data.recentLeague(movementToday(ref)), kind: kind)
         else
-          _TeamView(movements: data.team(selected)),
+          _TeamView(movements: data.team(selected), kind: kind),
       ],
     );
   }
@@ -160,6 +178,49 @@ class _TeamChip extends StatelessWidget {
   }
 }
 
+/// 종류 칩. 구단 칩보다 작고 테두리로 구분한다.
+class _KindChip extends StatelessWidget {
+  const _KindChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: Material(
+        color: selected ? AppColors.surfaceHigh : Colors.transparent,
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: selected ? AppColors.surfaceHigh : AppColors.border,
+          ),
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: selected ? AppColors.textPrimary : AppColors.textMuted,
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Empty extends StatelessWidget {
   const _Empty(this.text);
 
@@ -179,21 +240,34 @@ class _Empty extends StatelessWidget {
 }
 
 class _LeagueView extends StatelessWidget {
-  const _LeagueView({required this.data});
+  const _LeagueView({required this.recent, required this.kind});
 
-  final PlayerMovements data;
+  final RecentMovements recent;
+  final MovementKind kind;
 
   @override
   Widget build(BuildContext context) {
-    final league = data.league;
-    if (league.isEmpty) return const _Empty('아직 등록된 주요 이동이 없어요.');
-    return MovementListCard(
+    final rows = recent.movements.where(kind.matches).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final m in league)
-          MovementRow(
-            movement: m,
-            caption: m.leagueViewCaption,
-            showTeamLogo: true,
+        Text(
+          recent.guideText,
+          style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+        ),
+        const SizedBox(height: 12),
+        if (rows.isEmpty)
+          const _Empty(RecentMovements.emptyText)
+        else
+          MovementListCard(
+            children: [
+              for (final m in rows)
+                MovementRow(
+                  movement: m,
+                  caption: m.leagueViewCaption,
+                  showTeamLogo: true,
+                ),
+            ],
           ),
       ],
     );
@@ -201,12 +275,15 @@ class _LeagueView extends StatelessWidget {
 }
 
 class _TeamView extends StatelessWidget {
-  const _TeamView({required this.movements});
+  const _TeamView({required this.movements, required this.kind});
 
   final TeamMovements movements;
+  final MovementKind kind;
 
   @override
   Widget build(BuildContext context) {
+    final joinAndStay = movements.joinAndStay.where(kind.matches).toList();
+    final outgoing = movements.outgoing.where(kind.matches).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -217,30 +294,26 @@ class _TeamView extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         const _SectionTitle('영입 · 잔류'),
-        if (movements.joinAndStay.isEmpty)
+        if (joinAndStay.isEmpty)
           const _Empty('아직 영입·잔류 소식이 없어요.')
         else
           MovementListCard(
             children: [
-              for (final m in movements.joinAndStay)
+              for (final m in joinAndStay)
                 MovementRow(movement: m, caption: m.teamViewCaption),
             ],
           ),
         const SizedBox(height: 24),
         const _SectionTitle('이탈'),
-        if (movements.outgoing.isEmpty)
+        if (outgoing.isEmpty)
           const _Empty('아직 이탈 소식이 없어요.')
         else
           MovementListCard(
             children: [
-              for (final m in movements.outgoing)
+              for (final m in outgoing)
                 MovementRow(movement: m, caption: m.teamViewCaption),
             ],
           ),
-        if (movements.folded.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          _FoldedSection(movements: movements),
-        ],
       ],
     );
   }
@@ -261,44 +334,6 @@ class _SectionTitle extends StatelessWidget {
           color: AppColors.textPrimary,
           fontSize: 17,
           fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-/// 방출·군 입대 등. 처음에는 접혀 있다.
-class _FoldedSection extends StatelessWidget {
-  const _FoldedSection({required this.movements});
-
-  final TeamMovements movements;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          key: PageStorageKey('folded-${movements.teamCode}'),
-          iconColor: AppColors.textMuted,
-          collapsedIconColor: AppColors.textMuted,
-          tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-          childrenPadding: const EdgeInsets.symmetric(horizontal: 16),
-          title: Text(
-            movements.foldedTitle,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          children: [
-            for (final m in movements.folded)
-              MovementRow(movement: m, caption: m.teamViewCaption),
-          ],
         ),
       ),
     );

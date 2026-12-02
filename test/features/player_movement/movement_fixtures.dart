@@ -1,6 +1,6 @@
 import 'package:jikgwan/features/player_movement/data/models/player_movement_model.dart';
 
-/// KAN-113 명세 v1 모양의 이동 하나.
+/// KAN-113 명세 v1, KAN-123 명세 v1.2 모양의 이동 하나.
 Map<String, dynamic> movementJson(
   String id, {
   String date = '2026-11-20',
@@ -12,6 +12,7 @@ Map<String, dynamic> movementJson(
   String? other = 'WO',
   bool? major,
   String? detail,
+  String? category,
 }) => {
   'id': id,
   'date': date,
@@ -21,12 +22,15 @@ Map<String, dynamic> movementJson(
   'playerName': name,
   'position': position,
   'otherTeamCode': other,
-  'major': major ?? !['release', 'voluntary_retire', 'military'].contains(type),
+  'major':
+      major ?? ['fa', 'trade', 'second_draft', 'compensation'].contains(type),
   'detail': detail,
+  'category': category,
 };
 
-/// 두산(OB) 기준: FA 영입 1(KT에서), 트레이드 이탈 1(NC로), FA 잔류 1, 방출 1,
-/// 방향 모를 FA 1. 다른 구단: 키움→롯데 트레이드 한 쌍.
+/// 두산(OB) 기준: FA 영입 1(KT에서), 소속선수 추가 등록 1, 치료·재활 1,
+/// 트레이드 이탈 1(NC로), FA 잔류 1, 방출 1, 방향 모를 FA 1.
+/// 다른 구단: 키움→롯데 트레이드 한 쌍.
 PlayerMovementsModel sampleMovements() => PlayerMovementsModel.fromJson({
   'seasonYear': 2027,
   'from': '2026-11-09',
@@ -88,6 +92,28 @@ PlayerMovementsModel sampleMovements() => PlayerMovementsModel.fromJson({
       name: '박방출',
       position: '투수',
       other: null,
+      category: '자유계약선수',
+    ),
+    movementJson(
+      '15-reg',
+      date: '2026-11-27',
+      team: 'OB',
+      type: 'registration',
+      name: '로등록',
+      position: '투수',
+      other: null,
+      category: '소속선수 추가 등록',
+    ),
+    movementJson(
+      '16-rehab',
+      date: '2026-11-26',
+      team: 'OB',
+      direction: 'out',
+      type: 'rehab',
+      name: '송재활',
+      position: '투수',
+      other: null,
+      category: '치료·재활명단',
     ),
     movementJson(
       '14-fa',
