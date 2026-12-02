@@ -10,6 +10,7 @@ import '../providers/record_providers.dart';
 import '../widgets/batter_record_table.dart';
 import '../widgets/pitcher_record_table.dart';
 import '../widgets/record_category_toggle.dart';
+import '../widgets/record_tap_hint.dart';
 
 class RecordSection extends ConsumerWidget {
   const RecordSection({super.key});
@@ -32,10 +33,15 @@ class RecordSection extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           const RecordCategoryToggle(),
-          const SizedBox(height: 20),
           switch (category) {
-            RecordCategory.batting => const _BatterLeaderboard(),
-            RecordCategory.pitching => const _PitcherLeaderboard(),
+            RecordCategory.batting => _Leaderboard(
+              records: ref.watch(batterRecordListProvider),
+              table: (records) => BatterRecordTable(records: records),
+            ),
+            RecordCategory.pitching => _Leaderboard(
+              records: ref.watch(pitcherRecordListProvider),
+              table: (records) => PitcherRecordTable(records: records),
+            ),
           },
           const BottomNavSpacer(),
         ],
@@ -44,57 +50,38 @@ class RecordSection extends ConsumerWidget {
   }
 }
 
-class _BatterLeaderboard extends ConsumerWidget {
-  const _BatterLeaderboard();
+/// 기록이 1건 이상일 때만 표 위에 안내 문구를 둔다(토글 아래 16, 표 위 10).
+/// 불러오는 중·오류·0건은 안내 없이 지금 모양 그대로다 (예상도 05).
+class _Leaderboard<T> extends StatelessWidget {
+  const _Leaderboard({required this.records, required this.table});
+
+  final AsyncValue<List<T>> records;
+  final Widget Function(List<T> records) table;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final recordsAsync = ref.watch(batterRecordListProvider);
-
-    return recordsAsync.when(
-      data: (records) => AppCard(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-        child: BatterRecordTable(records: records),
+  Widget build(BuildContext context) {
+    return records.when(
+      data: (records) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (records.isEmpty)
+            const SizedBox(height: 20)
+          else ...[
+            const SizedBox(height: 16),
+            const RecordTapHint(),
+            const SizedBox(height: 10),
+          ],
+          AppCard(padding: const EdgeInsets.all(8), child: table(records)),
+        ],
       ),
       loading: () => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 40),
+        padding: EdgeInsets.only(top: 60, bottom: 40),
         child: Center(
           child: CircularProgressIndicator(color: AppColors.textPrimary),
         ),
       ),
       error: (error, stackTrace) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 40),
-        child: Center(
-          child: Text(
-            error is AppFailure ? error.message : '기록 정보를 불러오지 못했습니다.',
-            style: const TextStyle(color: AppColors.textMuted),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PitcherLeaderboard extends ConsumerWidget {
-  const _PitcherLeaderboard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final recordsAsync = ref.watch(pitcherRecordListProvider);
-
-    return recordsAsync.when(
-      data: (records) => AppCard(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-        child: PitcherRecordTable(records: records),
-      ),
-      loading: () => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 40),
-        child: Center(
-          child: CircularProgressIndicator(color: AppColors.textPrimary),
-        ),
-      ),
-      error: (error, stackTrace) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 40),
+        padding: const EdgeInsets.only(top: 60, bottom: 40),
         child: Center(
           child: Text(
             error is AppFailure ? error.message : '기록 정보를 불러오지 못했습니다.',
