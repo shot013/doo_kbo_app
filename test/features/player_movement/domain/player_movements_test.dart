@@ -11,6 +11,12 @@ void main() {
   group('PlayerMovements.team', () {
     final ob = data.team('OB');
 
+    test('keeps FA eligibility in its own group, out of the counts', () {
+      expect(ob.faEligible.map((m) => m.id), ['17-fae']);
+      expect(ob.faEligibleSummary, '1명 · 양자격');
+      expect(ob.recent(10).map((m) => m.id), isNot(contains('17-fae')));
+    });
+
     test('counts every kind with a direction except rehab', () {
       expect(ob.incomingCount, 2);
       expect(ob.stayCount, 1);
@@ -33,10 +39,12 @@ void main() {
     expect(data.league.map((m) => m.id), [
       '10-in',
       '15-reg',
+      '18-fae',
       '16-rehab',
       '11-in',
       '152-in',
       '12-stay',
+      '17-fae',
       '13-out',
       '14-fa',
     ]);
@@ -49,9 +57,14 @@ void main() {
       expect(recent.to, '2026-11-27');
       expect(recent.movements.map((m) => m.id), [
         '15-reg',
+        '18-fae',
         '16-rehab',
         '11-in',
       ]);
+      expect(recent.faEligible.map((m) => m.id), ['18-fae']);
+      expect(recent.joinAndStay.map((m) => m.id), ['15-reg', '11-in']);
+      expect(recent.outgoing.map((m) => m.id), ['16-rehab']);
+      expect(recent.moves.map((m) => m.id), ['15-reg', '16-rehab', '11-in']);
       expect(
         recent.guideText,
         '최근 7일 (11.21 ~ 11.27) 이동이에요. 그 전 소식은 구단을 골라 보세요.',
@@ -70,8 +83,14 @@ void main() {
   test('kind chips filter by type', () {
     List<String> ids(MovementKind kind) =>
         data.league.where(kind.matches).map((m) => m.id).toList();
-    expect(ids(MovementKind.all), hasLength(8));
-    expect(ids(MovementKind.fa), ['10-in', '12-stay', '14-fa']);
+    expect(ids(MovementKind.all), hasLength(10));
+    expect(ids(MovementKind.fa), [
+      '10-in',
+      '18-fae',
+      '12-stay',
+      '17-fae',
+      '14-fa',
+    ]);
     expect(ids(MovementKind.trade), ['11-in', '152-in']);
     expect(ids(MovementKind.release), ['13-out']);
     expect(ids(MovementKind.rehab), ['16-rehab']);
@@ -108,6 +127,9 @@ void main() {
       expect(m('16-rehab').typeLabel, '치료·재활');
       expect(m('15-reg').tone, MovementTone.incoming);
       expect(m('16-rehab').tone, MovementTone.neutral);
+      expect(m('17-fae').typeLabel, 'FA 자격');
+      expect(m('17-fae').tone, MovementTone.faEligible);
+      expect(m('17-fae').counted, isFalse);
     });
 
     test('captions', () {
@@ -119,6 +141,8 @@ void main() {
       expect(m('15-reg').teamViewCaption, '소속선수 추가 등록');
       expect(m('15-reg').leagueViewCaption, '두산 소속선수 추가 등록');
       expect(m('16-rehab').leagueViewCaption, '두산 치료·재활명단');
+      expect(m('17-fae').teamViewCaption, 'FA 자격취득');
+      expect(m('18-fae').leagueViewCaption, 'LG FA 자격취득');
       expect(m('152-in').leagueViewCaption, '키움 → 롯데');
       expect(m('12-stay').leagueViewCaption, '두산 재계약');
       expect(m('11-out').titleText, '이투수 · 투수');

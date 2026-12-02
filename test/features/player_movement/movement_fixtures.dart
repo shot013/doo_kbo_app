@@ -30,7 +30,8 @@ Map<String, dynamic> movementJson(
 
 /// 두산(OB) 기준: FA 영입 1(KT에서), 소속선수 추가 등록 1, 치료·재활 1,
 /// 트레이드 이탈 1(NC로), FA 잔류 1, 방출 1, 방향 모를 FA 1.
-/// 다른 구단: 키움→롯데 트레이드 한 쌍.
+/// FA 자격 취득 1(수에 안 셈). 다른 구단: 키움→롯데 트레이드 한 쌍,
+/// LG FA 자격 취득 1.
 PlayerMovementsModel sampleMovements() => PlayerMovementsModel.fromJson({
   'seasonYear': 2027,
   'from': '2026-11-09',
@@ -123,6 +124,28 @@ PlayerMovementsModel sampleMovements() => PlayerMovementsModel.fromJson({
       type: 'fa',
       name: '정미정',
       other: null,
+    ),
+    movementJson(
+      '17-fae',
+      date: '2026-11-16',
+      team: 'OB',
+      direction: null,
+      type: 'fa_eligible',
+      name: '양자격',
+      position: '투수',
+      other: null,
+      category: 'FA 자격취득',
+    ),
+    movementJson(
+      '18-fae',
+      date: '2026-11-27',
+      team: 'LG',
+      direction: null,
+      type: 'fa_eligible',
+      name: '오자격',
+      position: '외야수',
+      other: null,
+      category: 'FA 자격취득',
     ),
     movementJson('152-in', date: '2026-11-20'),
     movementJson(

@@ -18,6 +18,9 @@ enum MovementType {
   registration,
   reinstatement,
   rehab,
+
+  /// FA 자격취득 (KAN-123 명세 v1.3). 이동이 아니라 수에 세지 않고 따로 묶는다.
+  faEligible,
   other,
 }
 
@@ -38,7 +41,8 @@ enum MovementKind {
 
   bool matches(PlayerMovement m) => switch (this) {
     MovementKind.all => true,
-    MovementKind.fa => m.type == MovementType.fa,
+    MovementKind.fa =>
+      m.type == MovementType.fa || m.type == MovementType.faEligible,
     MovementKind.trade => m.type == MovementType.trade,
     MovementKind.draftAndCompensation =>
       m.type == MovementType.secondDraft || m.type == MovementType.compensation,
@@ -52,8 +56,8 @@ enum MovementKind {
   };
 }
 
-/// 배지 색의 갈래: 영입(초록), 잔류(금색), 그 밖(회색).
-enum MovementTone { incoming, stay, neutral }
+/// 배지 색의 갈래: 영입(초록), 잔류(금색), FA 자격(파랑), 그 밖(회색).
+enum MovementTone { incoming, stay, faEligible, neutral }
 
 /// 선수 한 명의 이동 하나 (정책서 5.10, 킥오프 1605672 3장).
 class PlayerMovement extends Equatable {
@@ -96,7 +100,12 @@ class PlayerMovement extends Equatable {
 
   /// 영입·잔류·이탈 수에 세는 항목. 치료·재활은 팀을 떠나는 일이 아니라
   /// 이탈 목록에만 보이고 세지 않는다.
-  bool get counted => direction != null && type != MovementType.rehab;
+  bool get counted =>
+      direction != null &&
+      type != MovementType.rehab &&
+      type != MovementType.faEligible;
+
+  bool get isFaEligible => type == MovementType.faEligible;
 
   /// 배지. 예: `FA 영입`, `트레이드`, `보상선수`, `방출`.
   String get typeLabel => switch (type) {
@@ -115,14 +124,17 @@ class PlayerMovement extends Equatable {
     MovementType.registration => '등록',
     MovementType.reinstatement => '복귀',
     MovementType.rehab => '치료·재활',
+    MovementType.faEligible => 'FA 자격',
     MovementType.other => '이동',
   };
 
-  MovementTone get tone => switch (direction) {
-    MovementDirection.incoming => MovementTone.incoming,
-    MovementDirection.stay => MovementTone.stay,
-    _ => MovementTone.neutral,
-  };
+  MovementTone get tone => isFaEligible
+      ? MovementTone.faEligible
+      : switch (direction) {
+          MovementDirection.incoming => MovementTone.incoming,
+          MovementDirection.stay => MovementTone.stay,
+          _ => MovementTone.neutral,
+        };
 
   /// 예: `김직관 · 외야수`, `신인 지명권 · 2027 신인드래프트 3R`
   String get titleText {
@@ -140,6 +152,11 @@ class PlayerMovement extends Equatable {
   String? get otherTeamName =>
       otherTeamCode == null ? null : kboTeamVisibleName(otherTeamCode!);
 
+  String get _faEligibleText {
+    final c = category;
+    return c == null || c.isEmpty ? 'FA 자격취득' : c;
+  }
+
   /// KBO 항목 이름이 없으면 배지 이름.
   String get _categoryText {
     final c = category;
@@ -150,6 +167,7 @@ class PlayerMovement extends Equatable {
   /// 없으면 KBO 항목 이름(`자유계약선수`, `소속선수 추가 등록`). 항목 이름을
   /// 모르는 이탈은 배지로 충분해 빈 문자열.
   String get teamViewCaption {
+    if (isFaEligible) return _faEligibleText;
     final other = otherTeamName;
     final c = category;
     final hasCategory = c != null && c.isNotEmpty;
@@ -165,6 +183,7 @@ class PlayerMovement extends Equatable {
 
   /// 전체 보기 아랫줄. 예: `키움 → 롯데`, `LG 재계약`, `KIA 웨이버`.
   String get leagueViewCaption {
+    if (isFaEligible) return '$teamName $_faEligibleText';
     final other = otherTeamName;
     final c = category;
     final hasCategory = c != null && c.isNotEmpty;
