@@ -247,7 +247,20 @@ class _LeagueView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = recent.movements.where(kind.matches).toList();
+    final faEligible = recent.faEligible.where(kind.matches).toList();
+    final joinAndStay = recent.joinAndStay.where(kind.matches).toList();
+    final outgoing = recent.outgoing.where(kind.matches).toList();
+    Widget list(List<PlayerMovement> rows) => MovementListCard(
+      children: [
+        for (final m in rows)
+          MovementRow(
+            movement: m,
+            caption: m.leagueViewCaption,
+            showTeamLogo: true,
+          ),
+      ],
+    );
+    final empty = faEligible.isEmpty && joinAndStay.isEmpty && outgoing.isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -256,19 +269,18 @@ class _LeagueView extends StatelessWidget {
           style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
         ),
         const SizedBox(height: 12),
-        if (rows.isEmpty)
-          const _Empty(RecentMovements.emptyText)
-        else
-          MovementListCard(
-            children: [
-              for (final m in rows)
-                MovementRow(
-                  movement: m,
-                  caption: m.leagueViewCaption,
-                  showTeamLogo: true,
-                ),
-            ],
-          ),
+        if (empty) const _Empty(RecentMovements.emptyText),
+        if (faEligible.isNotEmpty) ...[
+          _SectionTitle('FA 자격 취득', note: '${faEligible.length}명'),
+          list(faEligible),
+          const SizedBox(height: 24),
+        ],
+        if (joinAndStay.isNotEmpty) ...[
+          const _SectionTitle('영입 · 잔류'),
+          list(joinAndStay),
+          const SizedBox(height: 24),
+        ],
+        if (outgoing.isNotEmpty) ...[const _SectionTitle('이탈'), list(outgoing)],
       ],
     );
   }
@@ -282,8 +294,15 @@ class _TeamView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final faEligible = movements.faEligible.where(kind.matches).toList();
     final joinAndStay = movements.joinAndStay.where(kind.matches).toList();
     final outgoing = movements.outgoing.where(kind.matches).toList();
+    Widget list(List<PlayerMovement> rows) => MovementListCard(
+      children: [
+        for (final m in rows)
+          MovementRow(movement: m, caption: m.teamViewCaption),
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -293,48 +312,60 @@ class _TeamView extends StatelessWidget {
           outgoing: movements.outgoingCount,
         ),
         const SizedBox(height: 24),
+        if (faEligible.isNotEmpty) ...[
+          _SectionTitle('FA 자격 취득', note: '${faEligible.length}명 · 수에는 안 셈'),
+          list(faEligible),
+          const SizedBox(height: 24),
+        ],
         const _SectionTitle('영입 · 잔류'),
         if (joinAndStay.isEmpty)
           const _Empty('아직 영입·잔류 소식이 없어요.')
         else
-          MovementListCard(
-            children: [
-              for (final m in joinAndStay)
-                MovementRow(movement: m, caption: m.teamViewCaption),
-            ],
-          ),
+          list(joinAndStay),
         const SizedBox(height: 24),
         const _SectionTitle('이탈'),
         if (outgoing.isEmpty)
           const _Empty('아직 이탈 소식이 없어요.')
         else
-          MovementListCard(
-            children: [
-              for (final m in outgoing)
-                MovementRow(movement: m, caption: m.teamViewCaption),
-            ],
-          ),
+          list(outgoing),
       ],
     );
   }
 }
 
 class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.title);
+  const _SectionTitle(this.title, {this.note});
 
   final String title;
 
+  /// 제목 옆 작은 글씨. 예: `3명 · 수에는 안 셈`
+  final String? note;
+
   @override
   Widget build(BuildContext context) {
+    final note = this.note;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        title,
-        style: const TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 17,
-          fontWeight: FontWeight.w700,
-        ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (note != null) ...[
+            const SizedBox(width: 6),
+            Text(
+              note,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+            ),
+          ],
+        ],
       ),
     );
   }
