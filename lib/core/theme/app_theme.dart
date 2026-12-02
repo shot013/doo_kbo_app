@@ -24,7 +24,6 @@ abstract final class AppTheme {
       foregroundColor: AppColors.textPrimary,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
-      titleSpacing: 0,
       titleTextStyle: TextStyle(
         fontFamily: fontFamily,
         color: AppColors.textPrimary,
