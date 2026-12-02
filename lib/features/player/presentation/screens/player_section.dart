@@ -105,7 +105,15 @@ class _PlayerSearchField extends ConsumerWidget {
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
+          borderSide: const BorderSide(color: AppColors.line),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.line),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.border),
         ),
       ),
     );
@@ -165,7 +173,7 @@ class _TeamFilterChips extends ConsumerWidget {
           for (final team in kKboTeams) ...[
             const SizedBox(width: 8),
             _FilterChip(
-              label: team.name.split(' ').first,
+              label: team.visibleName,
               active: selected == team.code,
               onTap: () => notifier.select(team.code),
             ),
@@ -198,6 +206,7 @@ class _FilterChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: active ? AppColors.accent : AppColors.surfaceHigh,
           borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: active ? AppColors.accent : AppColors.line),
         ),
         child: Text(
           label,

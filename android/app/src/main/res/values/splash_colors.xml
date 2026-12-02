@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 앱 배경색(AppColors.background)과 같은 값. 시작 화면과 첫 프레임 사이가 이어지게 한다. -->
+    <color name="splash_background">#0A0F1A</color>
+</resources>

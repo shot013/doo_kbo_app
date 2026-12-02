@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/team_logo.dart';
+import '../../../../core/widgets/matchup_row.dart';
 import '../../../favorite_team/presentation/providers/favorite_team_providers.dart';
 import '../../../favorite_team/presentation/widgets/favorite_team_picker_sheet.dart';
 import '../../../game/domain/entities/game.dart';
@@ -104,7 +104,8 @@ class _GameCardShell extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.line),
       ),
       child: child,
     );
@@ -122,121 +123,77 @@ class _GameCard extends StatelessWidget {
       children: games.map((game) {
         final String gameTime = _gameTimeLabel(game);
 
-        return InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => context.pushNamed(
-            GamePreviewScreen.routeName,
-            pathParameters: {'id': game.id},
-            extra: game,
-          ),
-          child: Container(
-            width: double.maxFinite,
-            margin: const EdgeInsets.only(bottom: 16),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceHigh,
-              borderRadius: BorderRadius.circular(20),
+        final live = game.isLive;
+
+        // 가장 먼저 봐야 할 카드라 surfaceHigh로 한 단계 띄우고, 경기 중이면
+        // 초록 테두리를 더한다 (KAN-128 예상도 01).
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Material(
+            color: AppColors.surfaceHigh,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: live ? AppColors.accent : AppColors.line),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  '${gameTime.isNotEmpty ? '$gameTime ' : ''}${game.stadium ?? ''} (${_statusLabel(game)})',
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => context.pushNamed(
+                GamePreviewScreen.routeName,
+                pathParameters: {'id': game.id},
+                extra: game,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TeamLogo(teamCode: game.homeTeamCode, size: 40),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Text(
-                            game.homeTeamVisibleName,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          if (game.homeStarterPitcher != null &&
-                              game.homeStarterPitcher != '')
-                            Text(
-                              game.homeStarterPitcher!,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Color.fromARGB(255, 212, 212, 212),
-                                fontSize: 12,
+                    _GameMeta(
+                      prefix: [
+                        if (gameTime.isNotEmpty) gameTime,
+                        if ((game.stadium ?? '').isNotEmpty) game.stadium!,
+                      ].join(' '),
+                      status: _statusLabel(game),
+                      live: live,
+                    ),
+                    const SizedBox(height: 12),
+                    MatchupRow(
+                      homeTeamCode: game.homeTeamCode,
+                      homeName: game.homeTeamVisibleName,
+                      homeSub: _starter(game.homeStarterPitcher),
+                      awayTeamCode: game.awayTeamCode,
+                      awayName: game.awayTeamVisibleName,
+                      awaySub: _starter(game.awayStarterPitcher),
+                      center: game.hasScore
+                          ? ScoreText(
+                              home: game.homeScore!,
+                              away: game.awayScore!,
+                            )
+                          : const Text(
+                              'VS',
+                              style: TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                        ],
-                      ),
                     ),
-                    Container(
-                      alignment: Alignment.center,
-                      child: const Text(
-                        '   VS   ',
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Text(
-                            game.awayTeamVisibleName,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          if (game.awayStarterPitcher != null &&
-                              game.awayStarterPitcher != '')
-                            Text(
-                              game.awayStarterPitcher!,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Color.fromARGB(255, 212, 212, 212),
-                                fontSize: 12,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    TeamLogo(teamCode: game.awayTeamCode, size: 40),
                   ],
                 ),
-                const SizedBox(height: 8),
-
-                /// 게임중이거나 종료된 경우 점수 표시한다.
-                if (game.status == GameStatus.inProgress ||
-                    game.status == GameStatus.finished)
-                  Text(
-                    '${game.homeScore} - ${game.awayScore}',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
         );
       }).toList(),
+    );
+  }
+
+  Widget? _starter(String? name) {
+    if (name == null || name.isEmpty) return null;
+    return Text(
+      name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
     );
   }
 
@@ -262,6 +219,54 @@ class _GameCard extends StatelessWidget {
   }
 }
 
+/// `18:30 잠실 · 경기 예정`, 경기 중이면 상태 앞에 초록 점.
+class _GameMeta extends StatelessWidget {
+  const _GameMeta({
+    required this.prefix,
+    required this.status,
+    required this.live,
+  });
+
+  final String prefix;
+  final String status;
+  final bool live;
+
+  @override
+  Widget build(BuildContext context) {
+    const muted = TextStyle(color: AppColors.textMuted, fontSize: 12);
+    return Row(
+      children: [
+        if (prefix.isNotEmpty) Text('$prefix · ', style: muted),
+        if (live) ...[
+          Container(
+            width: 6,
+            height: 6,
+            decoration: const BoxDecoration(
+              color: AppColors.accent,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
+        Flexible(
+          child: Text(
+            status,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: live
+                ? const TextStyle(
+                    color: AppColors.accent,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  )
+                : muted,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _EmptyGameCard extends StatelessWidget {
   const _EmptyGameCard();
 
@@ -275,7 +280,7 @@ class _EmptyGameCard extends StatelessWidget {
             height: 56,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
-              color: AppColors.border,
+              color: AppColors.surfaceHigh,
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -304,10 +309,10 @@ class _EmptyGameCard extends StatelessWidget {
             child: OutlinedButton(
               onPressed: () => context.pushNamed(GameSummaryScreen.routeName),
               style: OutlinedButton.styleFrom(
-                backgroundColor: AppColors.border,
+                backgroundColor: AppColors.surfaceHigh,
                 foregroundColor: AppColors.textPrimary,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                side: BorderSide.none,
+                minimumSize: const Size.fromHeight(48),
+                side: const BorderSide(color: AppColors.line),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),

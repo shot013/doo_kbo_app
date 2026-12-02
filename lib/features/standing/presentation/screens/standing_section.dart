@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/bottom_nav_spacer.dart';
 import '../../../favorite_team/presentation/providers/favorite_team_providers.dart';
 import '../../../team/presentation/screens/team_detail_screen.dart';
@@ -27,12 +28,15 @@ class StandingSection extends ConsumerWidget {
           standingsAsync.when(
             data: (standings) => Column(
               children: [
-                StandingTable(
-                  standings: standings,
-                  favoriteTeamCode: favoriteTeamCode,
-                  onTeamTap: (teamCode) => context.pushNamed(
-                    TeamDetailScreen.routeName,
-                    pathParameters: {'code': teamCode},
+                AppCard(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+                  child: StandingTable(
+                    standings: standings,
+                    favoriteTeamCode: favoriteTeamCode,
+                    onTeamTap: (teamCode) => context.pushNamed(
+                      TeamDetailScreen.routeName,
+                      pathParameters: {'code': teamCode},
+                    ),
                   ),
                 ),
                 if (standings.isNotEmpty) ...[
@@ -86,7 +90,7 @@ class _StandingHeader extends StatelessWidget {
         Row(
           children: [
             _DropdownLabel('2026'),
-            SizedBox(width: 12),
+            SizedBox(width: 4),
             _DropdownLabel('정규시즌'),
           ],
         ),
@@ -107,7 +111,7 @@ class _DropdownLabel extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+          style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
         ),
       ],
     );

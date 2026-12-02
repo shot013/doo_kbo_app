@@ -35,10 +35,16 @@ class ScoringPlay extends Equatable {
 
   /// 예: `정내야 3점 홈런 (역전)`
   String get descriptionText {
-    if (isReversal) return '$description (역전)';
-    if (isTying) return '$description (동점)';
-    return description;
+    final tag = this.tag;
+    return tag == null ? description : '$description ($tag)';
   }
+
+  /// 설명 뒤 괄호에 붙는 표시. `역전`, `동점`, 없으면 null.
+  String? get tag => isReversal
+      ? '역전'
+      : isTying
+      ? '동점'
+      : null;
 
   /// 그 뒤 점수, 홈:원정 순서. 예: `4:3`
   String get scoreText => '$homeScore:$awayScore';

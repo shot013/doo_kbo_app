@@ -58,18 +58,14 @@ class PitcherRecordTable extends StatelessWidget {
                     contentPadding: const EdgeInsets.all(0),
                     content: const Text(
                       '선수 ID가 없습니다',
-                      style: TextStyle(
-                        color: Color.fromARGB(255, 179, 177, 177),
-                      ),
+                      style: TextStyle(color: AppColors.textMuted),
                     ),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.of(context).pop(),
                         child: const Text(
                           '확인',
-                          style: TextStyle(
-                            color: Color.fromARGB(255, 179, 177, 177),
-                          ),
+                          style: TextStyle(color: AppColors.textMuted),
                         ),
                       ),
                     ],

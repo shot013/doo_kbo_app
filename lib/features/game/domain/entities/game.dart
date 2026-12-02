@@ -41,6 +41,15 @@ class Game extends Equatable {
   String get homeTeamVisibleName => shortTeamName(homeTeamName);
   String get awayTeamVisibleName => shortTeamName(awayTeamName);
 
+  /// 경기 중인지.
+  bool get isLive => status == GameStatus.inProgress;
+
+  /// 점수를 보일 수 있는지: 경기 중이거나 끝났고 두 팀 점수가 모두 있다.
+  bool get hasScore =>
+      (isLive || status == GameStatus.finished) &&
+      homeScore != null &&
+      awayScore != null;
+
   @override
   List<Object?> get props => [
     id,

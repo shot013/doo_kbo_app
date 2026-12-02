@@ -11,40 +11,51 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   const HomeAppBar({super.key});
 
   @override
-  Size get preferredSize => const Size.fromHeight(36);
+  Size get preferredSize => const Size.fromHeight(48);
 
   @override
   Widget build(BuildContext context) {
     return AppBar(
       backgroundColor: AppColors.background,
       elevation: 0,
-      leadingWidth: 50,
-      titleSpacing: 0,
-      leading: Container(
-        width: 36,
-        height: 36,
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(
-          color: AppColors.gold,
-          shape: BoxShape.circle,
-        ),
-        child: const Icon(
-          Icons.sports_baseball,
-          color: AppColors.onAccent,
-          size: 20,
-        ),
-      ),
-      title: const Text(
-        '직관',
-        style: TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 24,
-          fontWeight: FontWeight.w800,
-          fontStyle: FontStyle.italic,
-          height: 1.0,
-        ),
-      ),
+      automaticallyImplyLeading: false,
+      titleSpacing: 20,
+      title: const _Wordmark(),
       actions: const [_FavoriteTeamBadge(), SizedBox(width: 16)],
+    );
+  }
+}
+
+/// 앱 로고: 굵은 "직관" + 금색 점.
+class _Wordmark extends StatelessWidget {
+  const _Wordmark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        const Text(
+          '직관',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -1,
+            height: 1.0,
+          ),
+        ),
+        Container(
+          width: 8,
+          height: 8,
+          margin: const EdgeInsets.only(left: 2, bottom: 2),
+          decoration: const BoxDecoration(
+            color: AppColors.brand,
+            shape: BoxShape.circle,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -65,18 +76,24 @@ class _FavoriteTeamBadge extends ConsumerWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(18),
       onTap: () => showFavoriteTeamPicker(context),
-      child: Padding(
-        padding: const EdgeInsets.all(4),
+      child: Container(
+        height: 36,
+        padding: const EdgeInsets.fromLTRB(8, 0, 10, 0),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.line),
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             TeamLogo(teamCode: favoriteTeamCode, size: 24),
-            const SizedBox(width: 4),
+            const SizedBox(width: 6),
             Text(
               kboTeamVisibleName(favoriteTeamCode),
               style: const TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 16,
+                fontSize: 15,
                 fontWeight: FontWeight.w600,
               ),
             ),

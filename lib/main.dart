@@ -1,9 +1,9 @@
-import 'dart:ui';
-
 import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,6 +16,7 @@ import 'features/usage_metrics/presentation/usage_tracker.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(_pretendardLicense);
   await Firebase.initializeApp();
   final sharedPreferences = await SharedPreferences.getInstance();
   final usageAppInfo = await loadUsageAppInfo();
@@ -45,6 +46,12 @@ Future<void> main() async {
   usageTracker.start();
 
   runApp(UncontrolledProviderScope(container: container, child: const App()));
+}
+
+/// 앱에 포함한 Pretendard 글꼴의 라이선스(OFL-1.1)를 오픈소스 라이선스 목록에 올린다.
+Stream<LicenseEntry> _pretendardLicense() async* {
+  final text = await rootBundle.loadString('assets/fonts/OFL.txt');
+  yield LicenseEntryWithLineBreaks(['Pretendard'], text);
 }
 
 /// API 요청 실패를 앱 오류 이벤트로 남긴다. 경로에서 쿼리(검색어 등)는 뺀다.

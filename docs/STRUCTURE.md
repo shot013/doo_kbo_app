@@ -130,8 +130,8 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-  pr[기능 PR → develop] --> ci[CI: 포맷 → analyze → 테스트<br/>+ 릴리스 빌드 확인]
-  rel[릴리스 PR develop → main] --> ci
+  pr[기능 PR → develop] --> review[로컬 /verify + AI 리뷰어<br/>CI 없이 스쿼시 머지]
+  rel[릴리스 PR develop → main] --> ci[CI: 포맷 → analyze → 테스트<br/>+ 릴리스 빌드 확인]
   rel -- "main 머지" --> deploy[deploy-play-store 잡]
   deploy --> num[fastlane: Play 최대 versionCode + 1<br/>= 빌드 번호]
   num --> aab[서명된 AAB 빌드]
@@ -139,4 +139,4 @@ flowchart LR
   track -- "Play Console에서 수동" --> prod[프로덕션 출시]
 ```
 
-버전 이름(예: 2.0.1)은 `pubspec.yaml`의 `version`에서 올리고, 빌드 번호는 CI가 Play Console을 보고 정합니다. main에 머지하면 테스트 트랙까지 자동으로 올라가고, 프로덕션 출시는 Play Console에서 따로 합니다.
+develop으로 가는 기능 PR에서는 CI가 돌지 않습니다. 검사는 릴리스 PR과 main 머지 때 돕니다. 버전 이름(예: 2.0.1)은 `pubspec.yaml`의 `version`에서 올리고, 빌드 번호는 CI가 Play Console을 보고 정합니다. main에 머지하면 테스트 트랙까지 자동으로 올라가고, 프로덕션 출시는 Play Console에서 따로 합니다.
