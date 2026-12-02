@@ -30,3 +30,7 @@ String isoDate(DateTime time) {
   final day = time.day.toString().padLeft(2, '0');
   return '${time.year}-$month-$day';
 }
+
+/// [time]의 한국 시간(UTC+9) 날짜 `YYYY-MM-DD`. KBO 공시일과 견줄 때 쓴다.
+String kstDate(DateTime time) =>
+    isoDate(time.toUtc().add(const Duration(hours: 9)));

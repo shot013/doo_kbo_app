@@ -15,6 +15,7 @@ import '../../../favorite_team/presentation/providers/favorite_team_providers.da
 import '../../../favorite_team/presentation/widgets/favorite_team_picker_sheet.dart';
 import '../../../game/domain/entities/season_opener.dart';
 import '../../../game/presentation/providers/game_providers.dart';
+import '../../../player_movement/domain/entities/player_movement.dart';
 import '../../../player_movement/domain/entities/player_movements.dart';
 import '../../../player_movement/presentation/providers/player_movement_providers.dart';
 import '../../../player_movement/presentation/screens/player_movements_screen.dart';
@@ -727,8 +728,9 @@ class _OpeningCountdown extends ConsumerWidget {
   }
 }
 
-/// 전력 보강 현황. MY팀의 영입·잔류·이탈 수와 최근 주요 이동 3건, MY팀이 없으면
-/// 전체 구단의 최근 3건. 이동이 하나도 없거나 불러오지 못하면 숨긴다.
+/// 전력 보강 현황. MY팀의 영입·잔류·이탈 수와 모든 종류의 최근 이동 3건,
+/// MY팀이 없으면 전체 구단의 최근 7일 이동 중 3건 (킥오프 2031617 3장).
+/// 보일 이동이 없거나 불러오지 못하면 숨긴다.
 class _StoveLeagueCard extends ConsumerWidget {
   const _StoveLeagueCard();
 
@@ -750,6 +752,10 @@ class _StoveLeagueCard extends ConsumerWidget {
   Widget _card(BuildContext context, WidgetRef ref, PlayerMovements data) {
     final favoriteTeamCode = ref.watch(favoriteTeamCodeProvider).value;
     final team = favoriteTeamCode == null ? null : data.team(favoriteTeamCode);
+    final league = team == null
+        ? data.recentLeague(movementToday(ref)).movements
+        : const <PlayerMovement>[];
+    if (team == null && league.isEmpty) return const SizedBox.shrink();
 
     void open() {
       _trackCardTap(ref, 'stove_league');
@@ -761,7 +767,7 @@ class _StoveLeagueCard extends ConsumerWidget {
 
     final rows = team == null
         ? [
-            for (final m in data.league.take(_recentCount))
+            for (final m in league.take(_recentCount))
               MovementRow(
                 movement: m,
                 caption: m.leagueViewCaption,
@@ -818,7 +824,7 @@ class _StoveLeagueCard extends ConsumerWidget {
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),
                     child: Text(
-                      '아직 등록된 주요 이동이 없어요.',
+                      '아직 등록된 이동이 없어요.',
                       style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 13,

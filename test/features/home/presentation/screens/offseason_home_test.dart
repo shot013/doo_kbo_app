@@ -353,10 +353,12 @@ void main() {
     expect(find.text('D-119'), findsOneWidget);
     expect(find.text('3.27 (토) 두산 vs LG'), findsOneWidget);
     expect(find.text('전력 보강 현황'), findsOneWidget);
-    expect(find.text('영입 1'), findsOneWidget);
+    expect(find.text('영입 2'), findsOneWidget);
     expect(find.text('잔류 1'), findsOneWidget);
-    expect(find.text('이탈 1'), findsOneWidget);
+    expect(find.text('이탈 2'), findsOneWidget);
     expect(find.text('KT에서 이적'), findsOneWidget);
+    expect(find.text('소속선수 추가 등록'), findsOneWidget);
+    expect(find.text('치료·재활명단'), findsOneWidget);
 
     await tester.tap(find.text('전체 구단 현황 보기'));
     await tester.pumpAndSettle();
@@ -371,6 +373,23 @@ void main() {
 
     expect(find.text('최근 소식'), findsOneWidget);
     expect(find.text('KT → 두산'), findsOneWidget);
+    expect(find.text('두산 소속선수 추가 등록'), findsOneWidget);
     expect(find.text('NC로 이적'), findsNothing);
+    expect(find.text('NC → 두산'), findsNothing);
+  });
+
+  testWidgets('without a favorite team and no move in 7 days the card hides', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      movements: PlayerMovementsModel.fromJson({
+        'seasonYear': 2027,
+        'lastScrapedAt': null,
+        'movements': [movementJson('old', date: '2026-11-21')],
+      }),
+    );
+
+    expect(find.text('전력 보강 현황'), findsNothing);
   });
 }

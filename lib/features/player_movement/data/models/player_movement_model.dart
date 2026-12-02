@@ -13,6 +13,7 @@ final class PlayerMovementModel extends PlayerMovement {
     required super.otherTeamCode,
     required super.major,
     required super.detail,
+    super.category,
   });
 
   factory PlayerMovementModel.fromJson(Map<String, dynamic> json) {
@@ -27,6 +28,7 @@ final class PlayerMovementModel extends PlayerMovement {
       otherTeamCode: json['otherTeamCode'] as String?,
       major: json['major'] as bool? ?? false,
       detail: json['detail'] as String?,
+      category: json['category'] as String?,
     );
   }
 
@@ -45,6 +47,9 @@ final class PlayerMovementModel extends PlayerMovement {
     'release' => MovementType.release,
     'voluntary_retire' => MovementType.voluntaryRetire,
     'military' => MovementType.military,
+    'registration' => MovementType.registration,
+    'reinstatement' => MovementType.reinstatement,
+    'rehab' => MovementType.rehab,
     _ => MovementType.other,
   };
 }
