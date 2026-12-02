@@ -70,7 +70,7 @@ class StandingTable extends StatelessWidget {
         for (final standing in standings) ...[
           Material(
             color: standing.teamCode == favoriteTeamCode
-                ? AppColors.accent.withValues(alpha: 0.1)
+                ? AppColors.accentSoft
                 : Colors.transparent,
             child: InkWell(
               onTap: onTeamTap == null

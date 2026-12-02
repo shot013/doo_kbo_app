@@ -134,9 +134,7 @@ class _GameChips extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: isSelected
-                    ? AppColors.accent.withValues(alpha: 0.16)
-                    : AppColors.surface,
+                color: isSelected ? AppColors.accentSoft : AppColors.surface,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: isSelected ? AppColors.accent : AppColors.surface,

@@ -12,17 +12,17 @@ class MovementBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (movement.tone) {
-      MovementTone.incoming => AppColors.accent,
-      MovementTone.stay => AppColors.gold,
-      MovementTone.faEligible => AppColors.navActive,
-      MovementTone.neutral => AppColors.textMuted,
+    final (color, background) = switch (movement.tone) {
+      MovementTone.incoming => (AppColors.accent, AppColors.accentSoft),
+      MovementTone.stay => (AppColors.retain, AppColors.retainSoft),
+      MovementTone.faEligible => (AppColors.info, AppColors.infoSoft),
+      MovementTone.neutral => (AppColors.textMutedOnTint, AppColors.mutedSoft),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(8),
+        color: background,
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         movement.typeLabel,
@@ -114,7 +114,8 @@ class MovementListCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.line),
       ),
       child: Column(
         children: [
@@ -173,7 +174,7 @@ class MovementCountCells extends StatelessWidget {
       children: [
         cell(incoming, '영입', AppColors.accent),
         const SizedBox(width: 10),
-        cell(stay, '잔류', AppColors.gold),
+        cell(stay, '잔류', AppColors.retain),
         const SizedBox(width: 10),
         cell(outgoing, '이탈', AppColors.textPrimary),
       ],

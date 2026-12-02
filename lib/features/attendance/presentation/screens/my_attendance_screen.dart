@@ -202,7 +202,7 @@ class _SeasonView extends ConsumerWidget {
           AttendanceCard(
             padding: EdgeInsets.zero,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(16),
               child: _DismissibleRow(
                 record: record,
                 badge: record.badgeFor(favoriteTeamCode),
@@ -274,7 +274,7 @@ class _EmptyState extends StatelessWidget {
               width: 56,
               height: 56,
               decoration: const BoxDecoration(
-                color: AppColors.surface,
+                color: AppColors.surfaceHigh,
                 shape: BoxShape.circle,
               ),
               child: const Icon(

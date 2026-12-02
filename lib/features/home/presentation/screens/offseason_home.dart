@@ -124,9 +124,12 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(20),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.line),
+      ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(padding: const EdgeInsets.all(20), child: child),
       ),
@@ -158,11 +161,14 @@ class _WideButton extends StatelessWidget {
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: primary ? AppColors.accent : AppColors.border,
+          backgroundColor: primary ? AppColors.accent : AppColors.surfaceHigh,
           foregroundColor: primary ? AppColors.onAccent : AppColors.textPrimary,
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          minimumSize: const Size.fromHeight(48),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
+            side: primary
+                ? BorderSide.none
+                : const BorderSide(color: AppColors.line),
           ),
         ),
         child: Row(
@@ -487,9 +493,9 @@ class _AttendanceCard extends ConsumerWidget {
                   Container(
                     width: 52,
                     height: 52,
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.accent.withValues(alpha: 0.16),
+                      color: AppColors.accentSoft,
                     ),
                     child: const Icon(Icons.stadium, color: AppColors.accent),
                   ),
@@ -616,9 +622,12 @@ class _LeaderTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(18),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.line),
+      ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -691,7 +700,7 @@ class _OpeningCountdown extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.calendar_month, color: AppColors.gold, size: 18),
+            const Icon(Icons.calendar_month, color: AppColors.retain, size: 18),
             const SizedBox(width: 8),
             Text(
               '${opener.seasonYear} 개막까지 ',
@@ -703,7 +712,7 @@ class _OpeningCountdown extends ConsumerWidget {
             Text(
               dDay,
               style: const TextStyle(
-                color: AppColors.gold,
+                color: AppColors.retain,
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
               ),
@@ -813,7 +822,7 @@ class _StoveLeagueCard extends ConsumerWidget {
                       ),
                       _CountChip('영입 ${team.incomingCount}', AppColors.accent),
                       const SizedBox(width: 6),
-                      _CountChip('잔류 ${team.stayCount}', AppColors.gold),
+                      _CountChip('잔류 ${team.stayCount}', AppColors.retain),
                       const SizedBox(width: 6),
                       _CountChip(
                         '이탈 ${team.outgoingCount}',
@@ -866,12 +875,12 @@ class _FaEligibleLine extends StatelessWidget {
       margin: const EdgeInsets.only(top: 10, bottom: 4),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.navActive.withValues(alpha: 0.10),
+        color: AppColors.infoSoft,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
-          const _CountChip('FA 자격', AppColors.navActive),
+          const _CountChip('FA 자격', AppColors.info),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -901,13 +910,15 @@ class _CountChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(8),
+        color: _softOf(color),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: color,
+          color: color == AppColors.textMuted
+              ? AppColors.textMutedOnTint
+              : color,
           fontSize: 12,
           fontWeight: FontWeight.w700,
         ),
@@ -915,3 +926,11 @@ class _CountChip extends StatelessWidget {
     );
   }
 }
+
+/// 배지 글자색에 맞는 연한 바탕.
+Color _softOf(Color color) => switch (color) {
+  AppColors.accent => AppColors.accentSoft,
+  AppColors.retain => AppColors.retainSoft,
+  AppColors.info => AppColors.infoSoft,
+  _ => AppColors.mutedSoft,
+};
