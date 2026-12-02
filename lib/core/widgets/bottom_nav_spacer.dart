@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 class BottomNavSpacer extends StatelessWidget {
   const BottomNavSpacer({super.key});
 
-  static const double height = 80;
+  // 탭 바 높이(약 66) + 화면 아래 여백(16) + 여유.
+  static const double height = 96;
 
   @override
   Widget build(BuildContext context) {
