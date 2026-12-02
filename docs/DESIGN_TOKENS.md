@@ -45,7 +45,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 글꼴 | Pretendard(`assets/fonts`, 400·500·600·700·800, OFL-1.1). `AppTheme.fontFamily`로 앱 전체 기본 글꼴 |
+| 글꼴 | Pretendard(`assets/fonts`, 400·500·600·700·800, OFL-1.1). `AppTheme.fontFamily`로 앱 전체 기본 글꼴. 용량을 줄이려고 Pretendard 공식 서브셋 글자 목록(한글 2,780자 + 라틴·기호, 패키지의 `subset_glyphs.txt`)으로 줄였다(굵기당 약 0.55MB). 목록에 없는 드문 한글은 기기 기본 글꼴로 보인다 |
 | 카드 | 모서리 16, `line` 테두리, 안쪽 여백 16 (`AppCard`) |
 | 카드 안 칸 | 모서리 12~14 |
 | 전체 너비 버튼 | 모서리 14, 높이 48 |
