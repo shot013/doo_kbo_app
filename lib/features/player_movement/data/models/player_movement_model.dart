@@ -50,6 +50,7 @@ final class PlayerMovementModel extends PlayerMovement {
     'registration' => MovementType.registration,
     'reinstatement' => MovementType.reinstatement,
     'rehab' => MovementType.rehab,
+    'fa_eligible' => MovementType.faEligible,
     _ => MovementType.other,
   };
 }

@@ -15,6 +15,7 @@ class MovementBadge extends StatelessWidget {
     final color = switch (movement.tone) {
       MovementTone.incoming => AppColors.accent,
       MovementTone.stay => AppColors.gold,
+      MovementTone.faEligible => AppColors.navActive,
       MovementTone.neutral => AppColors.textMuted,
     };
     return Container(

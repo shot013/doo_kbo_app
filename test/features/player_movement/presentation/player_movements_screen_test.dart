@@ -54,6 +54,13 @@ void main() {
     expect(find.text('잔류·이적 확인 중'), findsOneWidget);
     expect(find.text('소속선수 추가 등록'), findsOneWidget);
     expect(find.textContaining('방출 · 군 입대 등'), findsNothing);
+    // FA 자격 취득이 맨 위 묶음.
+    expect(find.text('FA 자격 취득'), findsOneWidget);
+    expect(find.text('1명 · 수에는 안 셈'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('양자격 · 투수')).dy,
+      lessThan(tester.getTopLeft(find.text('영입 · 잔류')).dy),
+    );
     await tester.scrollUntilVisible(
       find.text('박방출 · 투수'),
       200,
@@ -88,6 +95,11 @@ void main() {
     expect(find.text('두산 → KT'), findsNothing);
     expect(find.text('두산 소속선수 추가 등록'), findsOneWidget);
     expect(find.text('두산 치료·재활명단'), findsOneWidget);
+    expect(find.text('LG FA 자격취득'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('LG FA 자격취득')).dy,
+      lessThan(tester.getTopLeft(find.text('두산 소속선수 추가 등록')).dy),
+    );
     // 11.21 트레이드와 11.20 키움→롯데는 7일 밖.
     expect(find.text('NC → 두산'), findsNothing);
     expect(find.text('키움 → 롯데'), findsNothing);

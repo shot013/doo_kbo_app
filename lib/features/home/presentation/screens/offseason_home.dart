@@ -753,8 +753,9 @@ class _StoveLeagueCard extends ConsumerWidget {
     final favoriteTeamCode = ref.watch(favoriteTeamCodeProvider).value;
     final team = favoriteTeamCode == null ? null : data.team(favoriteTeamCode);
     final league = team == null
-        ? data.recentLeague(movementToday(ref)).movements
+        ? data.recentLeague(movementToday(ref)).moves
         : const <PlayerMovement>[];
+    final faSummary = team?.faEligibleSummary;
     if (team == null && league.isEmpty) return const SizedBox.shrink();
 
     void open() {
@@ -820,6 +821,7 @@ class _StoveLeagueCard extends ConsumerWidget {
                       ),
                     ],
                   ),
+                if (faSummary != null) _FaEligibleLine(faSummary),
                 if (rows.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),
@@ -844,6 +846,42 @@ class _StoveLeagueCard extends ConsumerWidget {
                   onPressed: open,
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// MY팀 FA 자격 취득 한 줄 요약 (예상도 fa-eligible-workflow/01).
+class _FaEligibleLine extends StatelessWidget {
+  const _FaEligibleLine(this.summary);
+
+  final String summary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(top: 10, bottom: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.navActive.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          const _CountChip('FA 자격', AppColors.navActive),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              summary,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13,
+              ),
             ),
           ),
         ],

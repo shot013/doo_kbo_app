@@ -10,6 +10,7 @@ class TeamMovements extends Equatable {
     required this.incomingCount,
     required this.stayCount,
     required this.outgoingCount,
+    required this.faEligible,
     required this.joinAndStay,
     required this.outgoing,
   });
@@ -19,16 +20,29 @@ class TeamMovements extends Equatable {
   final int stayCount;
   final int outgoingCount;
 
+  /// FA 자격 취득. 맨 위 묶음이고 수에 세지 않는다. 최신순.
+  final List<PlayerMovement> faEligible;
+
   /// 영입·잔류 (등록·복귀, 방향을 정하지 못한 FA 계약 포함). 최신순.
   final List<PlayerMovement> joinAndStay;
 
   /// 이탈 (방출·군 입대·임의해지, 치료·재활 포함). 최신순.
   final List<PlayerMovement> outgoing;
 
-  /// 홈 카드에 보일 최근 이동 (모든 종류).
+  /// 홈 카드에 보일 최근 이동 (FA 자격 취득을 뺀 모든 종류).
   List<PlayerMovement> recent(int count) {
     final all = [...joinAndStay, ...outgoing]..sort(byNewest);
     return all.take(count).toList();
+  }
+
+  /// 홈 카드의 FA 자격 취득 한 줄. 예: `3명 · 양OO, 허OO, 최OO`,
+  /// 넷 이상이면 `5명 · 양OO, 허OO, 최OO 외`. 없으면 null.
+  String? get faEligibleSummary {
+    if (faEligible.isEmpty) return null;
+    const shown = 3;
+    final names = faEligible.take(shown).map((m) => m.playerName).join(', ');
+    final more = faEligible.length > shown ? ' 외' : '';
+    return '${faEligible.length}명 · $names$more';
   }
 
   @override
@@ -37,10 +51,18 @@ class TeamMovements extends Equatable {
     incomingCount,
     stayCount,
     outgoingCount,
+    faEligible,
     joinAndStay,
     outgoing,
   ];
 }
+
+/// 묶음 순서: FA 자격 취득 → 영입·잔류 → 이탈 (사용자 요청 2026-12-02).
+bool _isJoinOrStay(PlayerMovement m) =>
+    !m.isFaEligible && m.direction != MovementDirection.outgoing;
+
+bool _isOutgoing(PlayerMovement m) =>
+    !m.isFaEligible && m.direction == MovementDirection.outgoing;
 
 /// 날짜 최신순, 같은 날은 id 순.
 int byNewest(PlayerMovement a, PlayerMovement b) {
@@ -117,13 +139,17 @@ class PlayerMovements extends Equatable {
       incomingCount: count(MovementDirection.incoming),
       stayCount: count(MovementDirection.stay),
       outgoingCount: count(MovementDirection.outgoing),
+      faEligible: [
+        for (final m in mine)
+          if (m.isFaEligible) m,
+      ],
       joinAndStay: [
         for (final m in mine)
-          if (m.direction != MovementDirection.outgoing) m,
+          if (_isJoinOrStay(m)) m,
       ],
       outgoing: [
         for (final m in mine)
-          if (m.direction == MovementDirection.outgoing) m,
+          if (_isOutgoing(m)) m,
       ],
     );
   }
@@ -146,6 +172,28 @@ class RecentMovements extends Equatable {
 
   /// 최신순.
   final List<PlayerMovement> movements;
+
+  /// 묶음별 (최신순). FA 자격 취득 → 영입·잔류 → 이탈 순서로 보인다.
+  List<PlayerMovement> get faEligible => [
+    for (final m in movements)
+      if (m.isFaEligible) m,
+  ];
+
+  List<PlayerMovement> get joinAndStay => [
+    for (final m in movements)
+      if (_isJoinOrStay(m)) m,
+  ];
+
+  List<PlayerMovement> get outgoing => [
+    for (final m in movements)
+      if (_isOutgoing(m)) m,
+  ];
+
+  /// 홈 카드 "최근 소식": FA 자격 취득을 뺀 최근 이동.
+  List<PlayerMovement> get moves => [
+    for (final m in movements)
+      if (!m.isFaEligible) m,
+  ];
 
   /// 예: `최근 7일 (11.26 ~ 12.02) 이동이에요. 그 전 소식은 구단을 골라 보세요.`
   String get guideText =>
