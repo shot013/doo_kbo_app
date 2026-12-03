@@ -6,21 +6,22 @@ KBO 경기 일정과 결과, 순위, 선수 기록, 그리고 내가 다녀온 �
 
 [Google Play에서 보기](https://play.google.com/store/apps/details?id=com.kbo.app) | [API 서버 저장소](https://github.com/shot013/doo_kbo_scraping_server) | [관리자 웹 저장소](https://github.com/shot013/doo_kbo_admin)
 
-<!-- 스크린샷을 넣을 때: docs/images/에 파일을 두고 아래 칸의 글자를 <img src="docs/images/파일명.png" width="200" alt="화면 이름" />로 바꾼다. -->
 <table>
   <tr>
-    <td align="center" width="25%">(스크린샷 자리)<br />HOME</td>
-    <td align="center" width="25%">(스크린샷 자리)<br />나의 직관</td>
-    <td align="center" width="25%">(스크린샷 자리)<br />기록</td>
-    <td align="center" width="25%">(스크린샷 자리)<br />선수 상세</td>
+    <td align="center" width="25%"><img src="docs/images/app-home.png" width="200" alt="HOME 화면" /></td>
+    <td align="center" width="25%"><img src="docs/images/app-my-attendance.png" width="200" alt="나의 직관 화면" /></td>
+    <td align="center" width="25%"><img src="docs/images/app-game-summary.png" width="200" alt="경기 요약 화면" /></td>
+    <td align="center" width="25%"><img src="docs/images/app-player-movements.png" width="200" alt="전력 보강 현황 화면" /></td>
   </tr>
   <tr>
     <td align="center"><b>HOME</b><br />오늘의 경기, 최근 결과<br />비시즌에는 개막 카운트다운과 전력 보강 현황</td>
     <td align="center"><b>나의 직관</b><br />다녀온 경기 체크와 목록</td>
-    <td align="center"><b>기록</b><br />타자, 투수 기록 순위</td>
-    <td align="center"><b>선수 상세</b><br />시즌 기록, 구단별 기록, 상대 투수와 타자별 기록</td>
+    <td align="center"><b>경기 요약</b><br />이닝별 점수와 득점 흐름, 투수 교체, 대타</td>
+    <td align="center"><b>전력 보강 현황</b><br />구단별 FA, 트레이드, 방출 같은 선수 이동</td>
   </tr>
 </table>
+
+화면 이미지는 Google Play 스토어에 올린 것으로, 2.3.0 화면 코드를 위젯 테스트로 그려 만들었고 경기 결과와 선수 이름은 예시 데이터입니다.
 
 | 항목 | 내용 |
 | --- | --- |
