@@ -24,7 +24,7 @@ KBO 경기 일정과 결과, 순위, 선수 기록, 그리고 내가 다녀온 �
 
 | 항목 | 내용 |
 | --- | --- |
-| 버전 | Google Play 2.3.0 (`main`) |
+| 버전 | 2.3.1 (`main` 기준) |
 | 스택 | Flutter 3.47, Dart 3.12, flutter_riverpod 3, go_router 17, dio 5 |
 | 구조 | 기능별 폴더 14개(템플릿 포함), 기능마다 `presentation`, `domain`, `data` 세 계층 |
 | 테스트 | `flutter test` 270개 (테스트 파일 63개) |
