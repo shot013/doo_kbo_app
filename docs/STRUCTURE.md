@@ -91,7 +91,9 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-  start[앱 시작] --> tracker[UsageTracker]
+  start[앱 시작] --> env{테스트 환경?<br/>디버그 빌드·에뮬레이터·Test Lab}
+  env -- "예 (2.3.2부터)" --> off[지표를 만들지도<br/>보내지도 않음]
+  env -- "아니오 또는 확인 실패" --> tracker[UsageTracker]
   nav[화면 이동<br/>UsageRouteObserver] --> tracker
   tab[하단 탭 전환<br/>MainShell] --> tracker
   act[직관 체크·해제<br/>MY팀 변경] --> tracker
@@ -102,6 +104,8 @@ flowchart LR
 ```
 
 앱은 이벤트를 휴대폰에 모았다가 묶음으로 보냅니다. 보내지 못해도 앱 사용에는 영향이 없고, 7일이 지난 이벤트는 서버가 받지 않으므로 보내기 전에 버립니다. 이벤트 형식은 정책서 6.3 "사용 지표 수집 형식", 서버 명세는 지라 KAN-43 댓글에 있습니다. 설치마다 만든 익명 id(installId)만 쓰고 개인 정보는 보내지 않습니다.
+
+2.3.2부터는 앱 시작 때 한 번, 디버그 빌드인지, 에뮬레이터인지, Google Play 사전 출시 테스트 같은 Firebase Test Lab 기기인지 확인해 하나라도 맞으면 그 실행 동안 지표를 모으지 않습니다(관리자 웹에 실사용자만 보이게, KAN-146). Test Lab 여부는 Android 쪽 `MainActivity`가 설정값 `firebase.test.lab`을 읽어 알려 줍니다. 확인이 실패하면 실사용자로 보고 보냅니다. 에뮬레이터에서 지표 전송을 확인할 때는 `--dart-define=FORCE_USAGE_METRICS=true`로 빌드합니다.
 
 ## 6. 진입 차단 공지 흐름 (2.1.0부터)
 

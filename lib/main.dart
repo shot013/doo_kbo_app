@@ -11,6 +11,7 @@ import 'app.dart';
 import 'core/network/api_error_reporter.dart';
 import 'core/storage/shared_preferences_provider.dart';
 import 'features/usage_metrics/data/datasources/usage_app_info_data_source.dart';
+import 'features/usage_metrics/data/datasources/usage_environment_data_source.dart';
 import 'features/usage_metrics/presentation/providers/usage_metrics_providers.dart';
 import 'features/usage_metrics/presentation/usage_tracker.dart';
 
@@ -20,11 +21,13 @@ Future<void> main() async {
   await Firebase.initializeApp();
   final sharedPreferences = await SharedPreferences.getInstance();
   final usageAppInfo = await loadUsageAppInfo();
+  final usageEnvironment = await loadUsageEnvironment();
 
   final container = ProviderContainer(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(sharedPreferences),
       usageAppInfoProvider.overrideWithValue(usageAppInfo),
+      usageEnvironmentProvider.overrideWithValue(usageEnvironment),
       apiErrorReporterProvider.overrideWith((ref) {
         final tracker = ref.watch(usageTrackerProvider);
         return (error) => _reportApiError(tracker, error);
