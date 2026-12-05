@@ -22,6 +22,7 @@
 - **CI의 Flutter 버전을 3.47.9로 고정했다 (2026-11-27).** `channel: stable`만 두었더니 stable이 3.50으로 올라가면서 `material.dart` import에 deprecation info가 대량으로 나와 `flutter analyze`가 실패했다(코드 변경 없이). 버전을 올릴 때는 로컬에서 analyze를 먼저 통과시킨 뒤 `ci.yaml`의 `flutter-version`을 함께 바꾼다. 로컬 SDK가 더 새 버전이면 `flutter pub get`이 `pubspec.lock`을 다시 풀 수 있으니, 의도하지 않은 lock 변경은 커밋하지 않는다.
 
 - **나의 직관 기록은 기기(SharedPreferences)에만, 나중에 서버 DB로 옮길 수 있는 형식으로 저장한다 (2026-11-28, KAN-28).** 로그인·서버 저장은 범위가 커서 뺐고, 사용 규모는 Analytics `attendance_check`/`attendance_uncheck`로 본 뒤 서버 이전 시점을 정한다. 기록은 한 사람당 수백 건 수준이라 sqflite/Drift 같은 로컬 DB 대신 키 하나(`attendance_records`)의 JSON을 택했다(새 네이티브 의존성·lock 변동 없음). 형식은 정책서 6.3을 따른다: 저장소 전체에 `schemaVersion`(앱 시작 때 n→n+1 차례로 변환 후 재저장, 앱보다 새 버전이면 덮어쓰지 않음), 기록 id는 앱이 만든 UUID v4, 해제·삭제는 `deletedAt` 소프트 삭제라 다시 체크하면 같은 id를 되살린다, `updatedAt`은 사용자 변경 때만 바뀐다. 점수·상태는 표시용 캐시라 DB로 옮기지 않아도 된다. 형식을 바꿀 때는 `attendance_storage.dart`의 `currentSchemaVersion`을 올리고 변환을 추가한다.
+- **테스트 환경(디버그 빌드·에뮬레이터·Firebase Test Lab)에서는 자체 사용 지표를 보내지 않는다 (2026-12-05, KAN-146).** 2.3.0 출시 직후 Play 사전 출시 테스트 기기 5대가 관리자 웹에 오류 72건·새 설치로 섞였고, 서버 집계는 1시간 합산이라 나중에 뺄 수 없어 앱에서 막았다. Test Lab은 Firebase 안내대로 `Settings.System`의 `firebase.test.lab`을 `MainActivity` 플랫폼 채널로 읽는다(이 값 하나 때문에 서드파티 패키지를 들이지 않았다). 확인이 실패하면 실사용자로 보고 보낸다(실사용자 지표를 잃는 쪽이 더 나쁘다). 에뮬레이터 QA로 전송을 봐야 하면 `--dart-define=FORCE_USAGE_METRICS=true`. Firebase Analytics·Crashlytics는 그대로 보낸다.
 
 ## 진행 중 / 예정
 

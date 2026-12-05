@@ -20,6 +20,7 @@ $E badge                                         # 시작 시 즐겨찾기 팀. 
 ```
 
 - 디버그 빌드를 쓴다. API 요청 로그(`requests`)는 디버그 빌드의 dio 로그로 확인하기 때문이다.
+- 디버그 빌드·에뮬레이터는 사용 지표를 보내지 않는다(2.3.2부터). 사용 지표 `MET` 시나리오만 `--dart-define=FORCE_USAGE_METRICS=true`로 빌드한다 (`docs/TEST_SCENARIOS.md`).
 - 네트워크가 켜져 있는지 확인한다 (`$E net on`).
 
 ## 실행 규칙

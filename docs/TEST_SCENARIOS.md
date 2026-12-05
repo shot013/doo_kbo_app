@@ -188,12 +188,15 @@ HOME의 최근 경기 카드나 빈 카드의 `최근경기 요약 보러가기`
 
 ### 사용 지표 `MET` (2.0.1부터)
 
+2.3.2부터 디버그 빌드·에뮬레이터는 지표를 보내지 않는다(KAN-146). MET-06은 기본 빌드로 먼저 보고, MET-01~05는 `flutter build apk --debug --dart-define=FORCE_USAGE_METRICS=true && $E install && $E restart`로 다시 설치한 뒤 진행한다. 끝나면 기본 빌드로 되돌린다.
+
 | ID | 단계 | 기대 결과 |
 |---|---|---|
 | MET-01 | `logclear` → `restart` → 5초 | logcat에 `[usage] 전송 N건`(N ≥ 2: `app_start`, `home` 화면)이 찍히고, 앱 요청이 모두 `https://dd4ur987mn56u.cloudfront.net`으로 간다. |
 | MET-02 | `tab 2` → `tab 4` → 선수 행 탭 → 뒤로 → `background` | logcat에 `[usage] 전송 N건`. 관리자 웹 앱 화면 순위에 `standings`, `players`, `playerDetail`이 보이고 `players`의 직전 화면에 `playerDetail`이 있다. |
 | MET-03 | 경기 요약 → `이 경기 직관했어요` → 다시 눌러 해제 → 즐겨찾기 팀 선택 → `background` | 관리자 웹 액션 순위에 `attendance_check`, `attendance_uncheck`, `favorite_team_set`이 보인다. |
 | MET-05 | (2.2.0, 비시즌) 비시즌 홈 카드 몇 개 누름 → 전력 보강 현황 → `background` | 관리자 웹 화면 순위에 `playerMovements`, 나의 직관 탭 진입은 `myAttendance`. 액션 순위에 `home_card_tap`(params `card`: stove_league, team_review, pick_team, attendance, attendance_add, season_leaders). |
+| MET-06 | (2.3.2) 기본 디버그 빌드 → `logclear` → `restart` → 화면 몇 개 이동 → `background` | logcat에 `[usage] 테스트 환경이라 사용 지표를 보내지 않습니다`가 찍히고 `[usage] 전송`은 없다. 관리자 웹 앱 > 사용자 시작에 이 에뮬레이터의 새 설치가 생기지 않는다. |
 | MET-04 | `net off` → 화면 몇 개 이동 → `net on` → 60초 | 오프라인 동안 `[usage] 전송 실패`, 다시 연결되면 쌓인 이벤트가 전송된다. 앱 사용은 막히지 않는다. |
 
 ### 진입 차단 공지 `NOTICE` (2.1.0부터)
