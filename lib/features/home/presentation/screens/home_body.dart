@@ -6,6 +6,7 @@ import '../../../../core/widgets/bottom_nav_spacer.dart';
 import '../../../game/presentation/providers/game_providers.dart';
 import '../../domain/entities/home_mode.dart';
 import '../providers/home_mode_providers.dart';
+import '../widgets/home_footer.dart';
 import '../widgets/my_attendance_section.dart';
 import '../widgets/recent_game_section.dart';
 import '../widgets/today_game_section.dart';
@@ -54,6 +55,8 @@ class _SeasonHome extends ConsumerWidget {
             MyAttendanceSection(),
             SizedBox(height: 24),
             RecentGameSection(),
+            SizedBox(height: 24),
+            HomeFooter(),
             BottomNavSpacer(),
           ],
         ),

@@ -9,7 +9,7 @@ Future<UsageAppInfo> loadUsageAppInfo() async {
   final platform = defaultTargetPlatform == TargetPlatform.iOS
       ? 'ios'
       : 'android';
-  var appVersion = 'unknown';
+  var appVersion = UsageAppInfo.unknownVersion;
   String? osVersion;
   try {
     appVersion = (await PackageInfo.fromPlatform()).version;

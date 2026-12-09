@@ -16,6 +16,6 @@ final class SetFavoriteTeam extends UseCase<void, SetFavoriteTeamParams> {
 final class SetFavoriteTeamParams {
   const SetFavoriteTeamParams(this.teamCode);
 
-  /// null이면 즐겨찾기 해제.
+  /// null이면 MY팀 해제.
   final String? teamCode;
 }
