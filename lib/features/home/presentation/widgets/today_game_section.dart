@@ -30,7 +30,7 @@ class TodayGameSection extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
 
-        /// 오늘의 경기 + 즐겨찾기 팀 설정
+        /// 오늘의 경기 + MY팀 바꾸기/고르기 (KAN-152 A4)
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -44,9 +44,12 @@ class TodayGameSection extends ConsumerWidget {
             ),
             TextButton(
               onPressed: () => showFavoriteTeamPicker(context),
-              child: const Text(
-                '즐겨찾기 팀 설정',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+              child: Text(
+                favoriteTeamCode == null ? 'MY팀 고르기' : 'MY팀 바꾸기',
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 13,
+                ),
               ),
             ),
           ],
@@ -64,7 +67,7 @@ class TodayGameSection extends ConsumerWidget {
                       )
                       .toList();
             return visibleGames.isEmpty
-                ? const _EmptyGameCard()
+                ? _EmptyGameCard(hasMyTeam: favoriteTeamCode != null)
                 : _GameCard(visibleGames);
           },
           loading: () => const _GameCardShell(
@@ -267,8 +270,11 @@ class _GameMeta extends StatelessWidget {
   }
 }
 
+/// 오늘 볼 경기가 없을 때의 카드. MY팀이 없으면 MY팀을 말하지 않는다 (KAN-152 A4).
 class _EmptyGameCard extends StatelessWidget {
-  const _EmptyGameCard();
+  const _EmptyGameCard({required this.hasMyTeam});
+
+  final bool hasMyTeam;
 
   @override
   Widget build(BuildContext context) {
@@ -290,19 +296,21 @@ class _EmptyGameCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            '오늘은 즐겨찾기 팀 경기가 없습니다',
-            style: TextStyle(
+          Text(
+            hasMyTeam ? '오늘은 MY팀 경기가 없어요' : '오늘은 경기가 없어요',
+            style: const TextStyle(
               color: AppColors.textPrimary,
               fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 6),
-          const Text(
-            '예정된 경기가 없는 날이에요',
-            style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-          ),
+          if (hasMyTeam) ...[
+            const SizedBox(height: 6),
+            const Text(
+              '예정된 경기가 없는 날이에요',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+            ),
+          ],
           const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,
@@ -318,7 +326,7 @@ class _EmptyGameCard extends StatelessWidget {
                 ),
               ),
               child: const Text(
-                '최근경기 요약 보러가기',
+                '최근 경기 요약 보기',
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
             ),

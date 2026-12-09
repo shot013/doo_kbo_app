@@ -19,6 +19,11 @@ abstract final class AppConstants {
   /// 강제 업데이트 공지에서 스토어의 앱 페이지를 열 때 쓴다.
   static const String androidPackageName = 'com.kbo.app';
 
+  /// Play Console에 등록한 개인정보처리방침 (앱 저장소 gh-pages의 index.html).
+  /// 홈 맨 아래 방침 줄에서 바깥 브라우저로 연다 (KAN-152 A1).
+  static const String privacyPolicyUrl =
+      'https://shot013.github.io/doo_kbo_app/';
+
   static const Duration connectTimeout = Duration(seconds: 10);
   static const Duration receiveTimeout = Duration(seconds: 10);
 }

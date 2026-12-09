@@ -27,6 +27,7 @@ import '../../../team/presentation/providers/team_providers.dart';
 import '../../../team/presentation/screens/team_detail_screen.dart';
 import '../../../usage_metrics/presentation/providers/usage_metrics_providers.dart';
 import '../providers/home_mode_providers.dart';
+import '../widgets/home_footer.dart';
 
 /// 비시즌 홈 카드 누름을 사용 지표 액션으로 남긴다 (킥오프 1605672 4장).
 void _trackCardTap(WidgetRef ref, String card) {
@@ -66,6 +67,8 @@ class OffseasonHome extends ConsumerWidget {
           const SizedBox(height: 28),
           _AttendanceCard(year: year),
           _LeadersCard(year: year),
+          const SizedBox(height: 24),
+          const HomeFooter(),
           const BottomNavSpacer(),
         ],
       ),

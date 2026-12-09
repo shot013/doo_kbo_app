@@ -1,12 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/player_position.dart';
 import '../../../../core/error/failures.dart';
-import '../../../../core/providers/favorite_teams_provider.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/action_snack_bar.dart';
 import '../../../../core/widgets/player_list_row.dart';
+import '../../../../core/widgets/recent_form_badge.dart';
+import '../../../favorite_team/domain/entities/my_team_change.dart';
+import '../../../favorite_team/presentation/providers/favorite_team_providers.dart';
 import '../../../player/domain/entities/player_summary.dart';
 import '../../../player/presentation/screens/player_detail_screen.dart';
 import '../../domain/entities/team_detail.dart';
@@ -23,8 +28,9 @@ class TeamDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detailAsync = ref.watch(teamDetailProvider(teamCode));
-    final favorites = ref.watch(favoriteTeamsProvider);
-    final isFavorite = favorites.contains(teamCode);
+    final myTeamAsync = ref.watch(favoriteTeamCodeProvider);
+    final myTeamCode = myTeamAsync.value;
+    final isMyTeam = myTeamCode == teamCode;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -36,18 +42,21 @@ class TeamDetailScreen extends ConsumerWidget {
           orElse: () => const Text('팀 상세'),
         ),
         actions: [
+          // 별 버튼은 기기에 저장되는 MY팀 하나를 정하고 푼다 (KAN-152 A3).
           TextButton.icon(
-            onPressed: () =>
-                ref.read(favoriteTeamsProvider.notifier).toggle(teamCode),
+            // 기기의 MY팀 값을 읽기 전에는 이전 팀을 몰라 되돌리기가 틀어지므로 막는다.
+            onPressed: myTeamAsync.hasValue
+                ? () => _toggleMyTeam(context, ref, myTeamCode)
+                : null,
             icon: Icon(
-              isFavorite ? Icons.star : Icons.star_border,
-              color: isFavorite ? AppColors.accent : AppColors.textPrimary,
+              isMyTeam ? Icons.star : Icons.star_border,
+              color: isMyTeam ? AppColors.accent : AppColors.textPrimary,
               size: 20,
             ),
             label: Text(
-              isFavorite ? '즐겨찾기됨' : '즐겨찾기',
+              isMyTeam ? 'MY팀' : 'MY팀으로 정하기',
               style: TextStyle(
-                color: isFavorite ? AppColors.accent : AppColors.textPrimary,
+                color: isMyTeam ? AppColors.accent : AppColors.textPrimary,
                 fontSize: 13,
               ),
             ),
@@ -68,6 +77,42 @@ class TeamDetailScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Future<void> _toggleMyTeam(
+    BuildContext context,
+    WidgetRef ref,
+    String? current,
+  ) async {
+    final notifier = ref.read(favoriteTeamCodeProvider.notifier);
+    final change = MyTeamChange(
+      previous: current,
+      next: current == teamCode ? null : teamCode,
+    );
+    await notifier.select(change.next);
+    if (!context.mounted) return;
+    // select는 저장에 실패하면 state를 AsyncError로 두고 정상 반환한다.
+    if (ref.read(favoriteTeamCodeProvider).hasError) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            backgroundColor: AppColors.surfaceHigh,
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              'MY팀을 저장하지 못했어요',
+              style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
+            ),
+          ),
+        );
+      return;
+    }
+    showActionSnackBar(
+      context,
+      message: change.message,
+      actionLabel: '되돌리기',
+      onAction: () => unawaited(notifier.select(change.previous)),
     );
   }
 }
@@ -116,7 +161,7 @@ class _TeamDetailBody extends StatelessWidget {
               Row(
                 children: [
                   for (final result in summary.recentForm) ...[
-                    _ResultBadge(result: result),
+                    RecentFormBadge(result: result),
                     const SizedBox(width: 8),
                   ],
                 ],
@@ -159,41 +204,6 @@ class _TeamDetailBody extends StatelessWidget {
           ],
         ],
       ],
-    );
-  }
-}
-
-class _ResultBadge extends StatelessWidget {
-  const _ResultBadge({required this.result});
-
-  final String result;
-
-  @override
-  Widget build(BuildContext context) {
-    final isWin = result == 'W';
-    final isLoss = result == 'L';
-    final color = isWin
-        ? AppColors.accent
-        : isLoss
-        ? AppColors.textMuted
-        : AppColors.textPrimary;
-
-    return Container(
-      width: 28,
-      height: 28,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: color, width: 1.5),
-      ),
-      child: Text(
-        result,
-        style: TextStyle(
-          color: color,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
     );
   }
 }

@@ -24,7 +24,7 @@ class UsageTracker {
   UsageTracker.disabled()
     : _repository = null,
       _appInfo = const UsageAppInfo(
-        appVersion: 'unknown',
+        appVersion: UsageAppInfo.unknownVersion,
         platform: 'android',
         osVersion: null,
       ),
