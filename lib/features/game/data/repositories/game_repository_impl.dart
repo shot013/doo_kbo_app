@@ -102,4 +102,20 @@ class GameRepositoryImpl implements GameRepository {
       return const Err(UnknownFailure());
     }
   }
+
+  @override
+  Future<Result<List<Game>>> getScheduledTeamGames(String teamCode) async {
+    if (!await _networkInfo.isConnected) {
+      return const Err(NetworkFailure());
+    }
+
+    try {
+      final games = await _remoteDataSource.getScheduledTeamGames(teamCode);
+      return Ok(games);
+    } on ServerException catch (e) {
+      return Err(ServerFailure(e.message));
+    } catch (_) {
+      return const Err(UnknownFailure());
+    }
+  }
 }

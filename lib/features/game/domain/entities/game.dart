@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/utils/date_label.dart';
 import '../../../../core/utils/team_name.dart';
 import 'game_status.dart';
 
@@ -20,6 +21,7 @@ class Game extends Equatable {
     required this.awayStarterPitcher,
     required this.currentInning,
     required this.status,
+    this.updatedAt,
   });
 
   final String id;
@@ -38,6 +40,10 @@ class Game extends Equatable {
   final String? currentInning;
   final GameStatus status;
 
+  /// 서버가 이 경기를 마지막으로 받아 온 시각. 경기 일정·점수는 매시 수집할
+  /// 때마다 새로 찍힌다 (KAN-153 B6). 옛 응답에는 없다.
+  final DateTime? updatedAt;
+
   String get homeTeamVisibleName => shortTeamName(homeTeamName);
   String get awayTeamVisibleName => shortTeamName(awayTeamName);
 
@@ -49,6 +55,60 @@ class Game extends Equatable {
       (isLive || status == GameStatus.finished) &&
       homeScore != null &&
       awayScore != null;
+
+  bool get isFinished => status == GameStatus.finished;
+
+  /// 취소·연기된 경기. 직관 체크를 할 수 없다.
+  bool get isCancelledOrPostponed =>
+      status == GameStatus.cancelled || status == GameStatus.postponed;
+
+  bool involves(String teamCode) =>
+      homeTeamCode == teamCode || awayTeamCode == teamCode;
+
+  /// 예정 시각의 한국 시간 `HH:MM`.
+  String get startTimeLabel => _kstTime(scheduledAt);
+
+  /// 오늘 경기 카드 윗줄의 장소 (KAN-153). 경기 예정이면 `18:30 잠실`, 그 밖에는
+  /// 구장만. 둘 다 없으면 빈 문자열.
+  String get metaPlaceLabel {
+    final stadium = this.stadium ?? '';
+    return [
+      if (status == GameStatus.scheduled) startTimeLabel,
+      if (stadium.isNotEmpty) stadium,
+    ].join(' ');
+  }
+
+  /// 점수 옆 `HH:MM 기준` (KAN-153 B6). 진행 중인 경기, 그리고 시작 시각이
+  /// 지났는데 아직 경기 예정인 경기에만 적는다. 서버 시각이 없으면 null.
+  String? baseTimeLabel(DateTime now) {
+    final updatedAt = this.updatedAt;
+    if (updatedAt == null) return null;
+    final startedButScheduled =
+        status == GameStatus.scheduled && now.isAfter(scheduledAt);
+    if (!isLive && !startedButScheduled) return null;
+    return '${_kstTime(updatedAt)} 기준';
+  }
+
+  /// 다음 경기 줄 (KAN-153 B3). 예: `04.21 (화) 18:30 · 문학 · SSG전`.
+  /// [teamCode]의 상대 팀을 적는다. 구장이 없으면 뺀다.
+  String nextGameLabel(String teamCode) {
+    final opponent = homeTeamCode == teamCode
+        ? awayTeamVisibleName
+        : homeTeamVisibleName;
+    final stadium = this.stadium;
+    return [
+      '${monthDayWithWeekday(gameDate)} $startTimeLabel',
+      if (stadium != null && stadium.isNotEmpty) stadium,
+      '$opponent전',
+    ].join(' · ');
+  }
+
+  static String _kstTime(DateTime time) {
+    final kst = time.toUtc().add(const Duration(hours: 9));
+    final hour = kst.hour.toString().padLeft(2, '0');
+    final minute = kst.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
+  }
 
   @override
   List<Object?> get props => [
@@ -67,5 +127,6 @@ class Game extends Equatable {
     awayStarterPitcher,
     currentInning,
     status,
+    updatedAt,
   ];
 }

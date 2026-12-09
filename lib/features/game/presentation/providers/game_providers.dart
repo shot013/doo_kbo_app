@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/network/network_info.dart';
+import '../../../../core/network/retry_policy.dart';
+import '../../../../core/providers/clock_provider.dart';
+import '../../../../core/utils/date_label.dart';
 import '../../../../core/utils/result.dart';
 import '../../data/datasources/game_remote_data_source.dart';
 import '../../data/repositories/game_repository_impl.dart';
@@ -14,6 +17,7 @@ import '../../domain/repositories/game_repository.dart';
 import '../../domain/usecases/get_game_preview.dart';
 import '../../domain/usecases/get_game_stats.dart';
 import '../../domain/usecases/get_games.dart';
+import '../../domain/usecases/get_next_game.dart';
 import '../../domain/usecases/get_recent_game_results.dart';
 import '../../domain/usecases/get_season_opener.dart';
 
@@ -95,22 +99,36 @@ final todayGamesProvider =
 class TodayGamesNotifier extends AsyncNotifier<List<Game>> {
   @override
   Future<List<Game>> build() async {
+    final today = isoDate(ref.read(clockProvider)());
     final result = await ref
         .read(getGamesProvider)
-        .call(GetGamesParams(gameDate: _todayDateString()));
+        .call(GetGamesParams(gameDate: today));
     return switch (result) {
       Ok<List<Game>>(:final value) => value,
       Err<List<Game>>(:final failure) => throw failure,
     };
   }
-
-  String _todayDateString() {
-    final now = DateTime.now();
-    final month = now.month.toString().padLeft(2, '0');
-    final day = now.day.toString().padLeft(2, '0');
-    return '${now.year}-$month-$day';
-  }
 }
+
+final getNextGameProvider = Provider<GetNextGame>((ref) {
+  return GetNextGame(ref.watch(gameRepositoryProvider));
+});
+
+/// 팀 코드의 오늘 뒤 첫 경기 (KAN-153 B3). 일정이 없으면 null. 홈의 한 줄이라
+/// 서버 오류만 짧게 다시 하고, 그래도 안 되면 일정이 없을 때처럼 보인다.
+final nextGameProvider = FutureProvider.family<Game?, String>((
+  ref,
+  teamCode,
+) async {
+  final today = isoDate(ref.read(clockProvider)());
+  final result = await ref
+      .read(getNextGameProvider)
+      .call(GetNextGameParams(teamCode: teamCode, today: today));
+  return switch (result) {
+    Ok<Game?>(:final value) => value,
+    Err<Game?>(:final failure) => throw failure,
+  };
+}, retry: retryServerErrorsOnly);
 
 final recentGameResultsProvider =
     AsyncNotifierProvider<RecentGameResultsNotifier, List<GameResult>>(

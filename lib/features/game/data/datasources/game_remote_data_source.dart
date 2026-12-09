@@ -24,6 +24,9 @@ abstract interface class GameRemoteDataSource {
 
   /// [seasonYear] 정규시즌의 앞 경기들 (경기 시각 순). 일정이 없으면 빈 목록.
   Future<List<GameModel>> getSeasonOpeningGames(int seasonYear);
+
+  /// [teamCode]가 홈·원정인 경기 예정 경기 (경기 시각 순, KAN-153 B3).
+  Future<List<GameModel>> getScheduledTeamGames(String teamCode);
 }
 
 /// 실제 백엔드가 준비되면 사용할 구현체입니다.
@@ -60,6 +63,30 @@ class GameRemoteDataSourceImpl implements GameRemoteDataSource {
           'series': 'REGULAR',
           'sortBy': 'scheduledAt',
           'limit': 10,
+        },
+      );
+      final data = response.data?['data'] as List<dynamic>? ?? const [];
+      return data
+          .map((json) => GameModel.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } on DioException {
+      throw const ServerException();
+    }
+  }
+
+  /// 오늘 경기 예정이 앞에 섞이고, 시작 시각이 지났는데 예정으로 남은 경기가
+  /// 있을 수 있어 넉넉히 20경기를 받는다. 다음 경기는 그중에서 고른다.
+  @override
+  Future<List<GameModel>> getScheduledTeamGames(String teamCode) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/games',
+        queryParameters: {
+          'teamCode': teamCode,
+          'status': 'SCHEDULED',
+          'sortBy': 'scheduledAt',
+          'sortOrder': 'ASC',
+          'limit': 20,
         },
       );
       final data = response.data?['data'] as List<dynamic>? ?? const [];
@@ -133,6 +160,33 @@ class GameDummyDataSource implements GameRemoteDataSource {
   @override
   Future<List<GameModel>> getSeasonOpeningGames(int seasonYear) async =>
       const [];
+
+  @override
+  Future<List<GameModel>> getScheduledTeamGames(String teamCode) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final (homeCode, homeName, stadium) = teamCode == 'SS'
+        ? ('OB', '두산 베어스', '잠실')
+        : ('SS', 'SSG 랜더스', '문학');
+    return [
+      GameModel(
+        id: '20260715$teamCode${homeCode}0',
+        seasonYear: 2026,
+        gameDate: '2026-07-15',
+        scheduledAt: DateTime.utc(2026, 7, 15, 9, 30),
+        stadium: stadium,
+        homeTeamCode: homeCode,
+        homeTeamName: homeName,
+        awayTeamCode: teamCode,
+        awayTeamName: teamCode,
+        homeScore: null,
+        awayScore: null,
+        homeStarterPitcher: null,
+        awayStarterPitcher: null,
+        currentInning: null,
+        status: GameStatus.scheduled,
+      ),
+    ];
+  }
 
   @override
   Future<List<GameStatModel>> getGameStats(String gameId) async {

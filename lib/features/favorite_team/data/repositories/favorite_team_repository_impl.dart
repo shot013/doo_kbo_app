@@ -10,6 +10,7 @@ class FavoriteTeamRepositoryImpl implements FavoriteTeamRepository {
   final SharedPreferences _preferences;
 
   static const _storageKey = 'favorite_team_code';
+  static const _promptDismissedKey = 'favorite_team_prompt_dismissed';
 
   @override
   Future<Result<String?>> getFavoriteTeamCode() async {
@@ -28,6 +29,25 @@ class FavoriteTeamRepositoryImpl implements FavoriteTeamRepository {
       } else {
         await _preferences.setString(_storageKey, teamCode);
       }
+      return const Ok(null);
+    } catch (_) {
+      return const Err(CacheFailure());
+    }
+  }
+
+  @override
+  Future<Result<bool>> isPromptDismissed() async {
+    try {
+      return Ok(_preferences.getBool(_promptDismissedKey) ?? false);
+    } catch (_) {
+      return const Err(CacheFailure());
+    }
+  }
+
+  @override
+  Future<Result<void>> dismissPrompt() async {
+    try {
+      await _preferences.setBool(_promptDismissedKey, true);
       return const Ok(null);
     } catch (_) {
       return const Err(CacheFailure());
