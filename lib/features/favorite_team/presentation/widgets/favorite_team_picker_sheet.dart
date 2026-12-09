@@ -7,7 +7,7 @@ import '../../../team/domain/entities/team_summary.dart';
 import '../../../team/presentation/providers/team_providers.dart';
 import '../providers/favorite_team_providers.dart';
 
-/// 즐겨찾기 팀을 고르는 bottom sheet. 팀을 탭하면 바로 저장하고 닫힌다.
+/// MY팀을 고르는 bottom sheet. 팀을 탭하면 바로 저장하고 닫힌다.
 ///
 /// `MainShell`이 탭마다 독립된 Navigator를 쓰는 `StatefulShellRoute`라서,
 /// `useRootNavigator: true` 없이 열면 이 시트가 탭 내부 Navigator에 붙어
@@ -40,7 +40,7 @@ class _FavoriteTeamPickerSheet extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              '즐겨찾기 팀 설정',
+              'MY팀 고르기',
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 18,
@@ -83,7 +83,7 @@ class _FavoriteTeamPickerSheet extends ConsumerWidget {
                     }
                   },
                   child: const Text(
-                    '즐겨찾기 해제',
+                    'MY팀 해제',
                     style: TextStyle(color: AppColors.textMuted),
                   ),
                 ),
@@ -114,8 +114,9 @@ class _TeamGrid extends ConsumerWidget {
         crossAxisSpacing: 12,
         // 로고 + 팀 코드 텍스트가 정사각형 셀(childAspectRatio 기본값 1.0)에는
         // 6px 넘게 넘쳐서(디버그 모드에서 렌더 오버플로우로 확인됨) 셀을 조금 더
-        // 세로로 넉넉하게 잡는다.
-        childAspectRatio: 0.8,
+        // 세로로 넉넉하게 잡는다. 0.8은 폭 390 화면에서 Pretendard로 그리면
+        // 1.5px 넘쳐 0.75로 둔다 (KAN-152 QA).
+        childAspectRatio: 0.75,
       ),
       itemBuilder: (context, index) {
         final team = teams[index];

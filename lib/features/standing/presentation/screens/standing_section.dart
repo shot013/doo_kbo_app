@@ -23,7 +23,11 @@ class StandingSection extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _StandingHeader(),
+          _StandingHeader(
+            seasonYear: standingsAsync.hasError
+                ? null
+                : standingsAsync.value?.firstOrNull?.seasonYear,
+          ),
           const SizedBox(height: 8),
           standingsAsync.when(
             data: (standings) => Column(
@@ -71,15 +75,20 @@ class StandingSection extends ConsumerWidget {
   }
 }
 
+/// 순위 제목과 오른쪽 위 시즌 글씨. 연도는 서버 순위 응답의 시즌 연도이고,
+/// 순위가 비었거나 불러오지 못하면 숨긴다 (KAN-152 A2).
 class _StandingHeader extends StatelessWidget {
-  const _StandingHeader();
+  const _StandingHeader({required this.seasonYear});
+
+  final int? seasonYear;
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    final seasonYear = this.seasonYear;
+    return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
+        const Text(
           '순위',
           style: TextStyle(
             color: AppColors.textPrimary,
@@ -89,9 +98,11 @@ class _StandingHeader extends StatelessWidget {
         ),
         Row(
           children: [
-            _DropdownLabel('2026'),
-            SizedBox(width: 4),
-            _DropdownLabel('정규시즌'),
+            if (seasonYear != null) ...[
+              _DropdownLabel('$seasonYear'),
+              const SizedBox(width: 4),
+            ],
+            const _DropdownLabel('정규시즌'),
           ],
         ),
       ],

@@ -60,9 +60,8 @@ class _Wordmark extends StatelessWidget {
   }
 }
 
-/// 현재 즐겨찾기 중인 팀을 앱바 우측에 로고로 보여준다. 탭하면 즐겨찾기
-/// 팀 설정 시트가 열려, 어느 탭에서든 바로 바꿀 수 있다. 즐겨찾기 팀이
-/// 없으면 아무것도 표시하지 않는다.
+/// 현재 MY팀을 앱바 우측에 로고로 보여준다. 탭하면 MY팀 시트가 열려,
+/// 어느 탭에서든 바로 바꿀 수 있다. MY팀이 없으면 아무것도 표시하지 않는다.
 class _FavoriteTeamBadge extends ConsumerWidget {
   const _FavoriteTeamBadge();
 

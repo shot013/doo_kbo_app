@@ -73,7 +73,7 @@ void main() {
     // 더미 오늘 경기에 NC 경기가 없어 빈 카드가 보인다.
     await _pump(tester, const TodayGameSection(), favoriteTeamCode: 'NC');
 
-    await tester.tap(find.text('최근경기 요약 보러가기'));
+    await tester.tap(find.text('최근 경기 요약 보기'));
     await tester.pumpAndSettle();
 
     expect(find.text('summary:null'), findsOneWidget);
