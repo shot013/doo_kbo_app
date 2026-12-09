@@ -18,6 +18,7 @@ final class GameModel extends Game {
     required super.awayStarterPitcher,
     required super.currentInning,
     required super.status,
+    super.updatedAt,
   });
 
   factory GameModel.fromJson(Map<String, dynamic> json) {
@@ -37,6 +38,10 @@ final class GameModel extends Game {
       awayStarterPitcher: json['awayStarterPitcher'] as String?,
       currentInning: json['currentInning'] as String?,
       status: _statusFromJson(json['status'] as String),
+      updatedAt: switch (json['updatedAt']) {
+        final String value => DateTime.tryParse(value),
+        _ => null,
+      },
     );
   }
 
@@ -72,6 +77,7 @@ final class GameModel extends Game {
     'awayStarterPitcher': awayStarterPitcher,
     'currentInning': currentInning,
     'status': _statusToJson(status),
+    'updatedAt': updatedAt?.toIso8601String(),
   };
 
   static String _statusToJson(GameStatus status) {

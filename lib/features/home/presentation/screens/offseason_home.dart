@@ -25,14 +25,9 @@ import '../../../record/presentation/providers/record_providers.dart';
 import '../../../team/domain/entities/team_summary.dart';
 import '../../../team/presentation/providers/team_providers.dart';
 import '../../../team/presentation/screens/team_detail_screen.dart';
-import '../../../usage_metrics/presentation/providers/usage_metrics_providers.dart';
+import '../providers/home_card_providers.dart';
 import '../providers/home_mode_providers.dart';
 import '../widgets/home_footer.dart';
-
-/// 비시즌 홈 카드 누름을 사용 지표 액션으로 남긴다 (킥오프 1605672 4장).
-void _trackCardTap(WidgetRef ref, String card) {
-  ref.read(usageTrackerProvider).action('home_card_tap', {'card': card});
-}
 
 /// 비시즌 홈 (킥오프 1605672 3장, 예상도 02·03). 오늘 경기도, 지난 7일 안에
 /// 끝난 경기도 없을 때 HOME에 보인다.
@@ -249,7 +244,7 @@ class _MyTeamReview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return _Card(
       onTap: () {
-        _trackCardTap(ref, 'team_review');
+        trackHomeCardTap(ref, 'team_review');
         context.pushNamed(
           TeamDetailScreen.routeName,
           pathParameters: {'code': team.teamCode},
@@ -455,7 +450,7 @@ class _LeagueReview extends ConsumerWidget {
             label: 'MY팀 고르고 우리 팀 결산 보기',
             primary: true,
             onPressed: () {
-              _trackCardTap(ref, 'pick_team');
+              trackHomeCardTap(ref, 'pick_team');
               showFavoriteTeamPicker(context);
             },
           ),
@@ -479,7 +474,7 @@ class _AttendanceCard extends ConsumerWidget {
     final last = season.records.firstOrNull;
 
     void add() {
-      _trackCardTap(ref, 'attendance_add');
+      trackHomeCardTap(ref, 'attendance_add');
       context.pushNamed(AddAttendanceScreen.routeName);
     }
 
@@ -529,7 +524,7 @@ class _AttendanceCard extends ConsumerWidget {
           else
             _Card(
               onTap: () {
-                _trackCardTap(ref, 'attendance');
+                trackHomeCardTap(ref, 'attendance');
                 ref
                     .read(selectedAttendanceSeasonProvider.notifier)
                     .select(year);
@@ -590,7 +585,7 @@ class _LeadersCard extends ConsumerWidget {
 
   Widget _leaders(BuildContext context, WidgetRef ref, SeasonLeaders leaders) {
     void open() {
-      _trackCardTap(ref, 'season_leaders');
+      trackHomeCardTap(ref, 'season_leaders');
       context.goNamed('records');
     }
 
@@ -771,7 +766,7 @@ class _StoveLeagueCard extends ConsumerWidget {
     if (team == null && league.isEmpty) return const SizedBox.shrink();
 
     void open() {
-      _trackCardTap(ref, 'stove_league');
+      trackHomeCardTap(ref, 'stove_league');
       context.pushNamed(
         PlayerMovementsScreen.routeName,
         queryParameters: {'team': ?favoriteTeamCode},

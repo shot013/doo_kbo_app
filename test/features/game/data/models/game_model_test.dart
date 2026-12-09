@@ -85,6 +85,23 @@ void main() {
       expect(reparsed.status, original.status);
     });
 
+    test('reads updatedAt when present and leaves it null otherwise', () {
+      final withTime = GameModel.fromJson({
+        ...baseJson(),
+        'updatedAt': '2026-08-20T11:00:00.000Z',
+      });
+      expect(withTime.updatedAt, DateTime.utc(2026, 8, 20, 11));
+      expect(
+        GameModel.fromJson(withTime.toJson()).updatedAt,
+        withTime.updatedAt,
+      );
+      expect(GameModel.fromJson(baseJson()).updatedAt, isNull);
+      expect(
+        GameModel.fromJson({...baseJson(), 'updatedAt': 'bad'}).updatedAt,
+        isNull,
+      );
+    });
+
     test('toJson maps every known status back to its wire string', () {
       const expected = {
         GameStatus.scheduled: 'SCHEDULED',

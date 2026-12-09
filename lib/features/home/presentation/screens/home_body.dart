@@ -3,11 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/bottom_nav_spacer.dart';
+import '../../../favorite_team/presentation/providers/favorite_team_providers.dart';
 import '../../../game/presentation/providers/game_providers.dart';
+import '../../../standing/presentation/providers/standing_providers.dart';
+import '../../../team/presentation/providers/team_providers.dart';
 import '../../domain/entities/home_mode.dart';
 import '../providers/home_mode_providers.dart';
 import '../widgets/home_footer.dart';
 import '../widgets/my_attendance_section.dart';
+import '../widgets/my_team_card.dart';
 import '../widgets/recent_game_section.dart';
 import '../widgets/today_game_section.dart';
 import 'offseason_home.dart';
@@ -44,12 +48,21 @@ class _SeasonHome extends ConsumerWidget {
       onRefresh: () async {
         ref.invalidate(todayGamesProvider);
         ref.invalidate(recentGameResultsProvider);
+        ref.invalidate(standingListProvider);
+        ref.invalidate(teamListProvider);
+        if (ref.read(favoriteTeamCodeProvider).value case final teamCode?) {
+          ref.invalidate(nextGameProvider(teamCode));
+        }
       },
+      // 세로 간격은 KAN-153 디자인 09 "시즌 홈 세로 간격"을 따른다.
       child: const SingleChildScrollView(
         physics: AlwaysScrollableScrollPhysics(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            TodayDateLabel(),
+            SizedBox(height: 10),
+            MyTeamSlot(),
             TodayGameSection(),
             SizedBox(height: 24),
             MyAttendanceSection(),

@@ -24,6 +24,12 @@ String monthDayLabel(String date) {
   return '$month.$day';
 }
 
+/// 예: `04.17 (금)`. [date]가 날짜 형식이 아니면 그대로.
+String monthDayWithWeekday(String date) {
+  final weekday = koreanWeekday(date);
+  return weekday.isEmpty ? date : '${monthDayLabel(date)} ($weekday)';
+}
+
 /// 기기 시간대 기준 [time]의 날짜를 `YYYY-MM-DD`로 (HOME 오늘의 경기와 같은 기준).
 String isoDate(DateTime time) {
   final month = time.month.toString().padLeft(2, '0');

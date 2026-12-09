@@ -47,6 +47,12 @@ class _FailingSave implements FavoriteTeamRepository {
   @override
   Future<Result<void>> setFavoriteTeamCode(String? teamCode) async =>
       const Err(CacheFailure());
+
+  @override
+  Future<Result<bool>> isPromptDismissed() async => const Ok(false);
+
+  @override
+  Future<Result<void>> dismissPrompt() async => const Ok(null);
 }
 
 Future<ProviderContainer> _pump(

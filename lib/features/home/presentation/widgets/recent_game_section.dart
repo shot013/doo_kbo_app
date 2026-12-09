@@ -4,14 +4,18 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/date_label.dart';
 import '../../../../core/widgets/matchup_row.dart';
 import '../../../../core/widgets/team_logo.dart';
+import '../../../favorite_team/presentation/providers/favorite_team_providers.dart';
 import '../../../game/domain/entities/best_performer.dart';
 import '../../../game/domain/entities/game_result.dart';
 import '../../../game/domain/entities/pitcher_decision.dart';
 import '../../../game/domain/entities/pitcher_decision_type.dart';
 import '../../../game/presentation/providers/game_providers.dart';
 import '../../../game_summary/presentation/screens/game_summary_screen.dart';
+import '../../domain/entities/recent_results_order.dart';
+import '../providers/home_card_providers.dart';
 
 class RecentGameSection extends ConsumerWidget {
   const RecentGameSection({super.key});
@@ -20,6 +24,7 @@ class RecentGameSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final resultsAsync = ref.watch(recentGameResultsProvider);
     final games = resultsAsync.value ?? const [];
+    final myTeamCode = ref.watch(favoriteTeamCodeProvider).value;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,7 +45,7 @@ class RecentGameSection extends ConsumerWidget {
             ),
             if (games.isNotEmpty)
               Text(
-                games.first.gameDate,
+                monthDayWithWeekday(games.first.gameDate),
                 style: const TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 13,
@@ -58,7 +63,7 @@ class RecentGameSection extends ConsumerWidget {
                   ),
                 )
               : Column(
-                  children: games
+                  children: myTeamResultsFirst(games, myTeamCode)
                       .map(
                         (game) => Column(
                           children: [
@@ -106,19 +111,22 @@ class _RecentGameCardShell extends StatelessWidget {
   }
 }
 
-class _RecentGameCard extends StatelessWidget {
+class _RecentGameCard extends ConsumerWidget {
   const _RecentGameCard({required this.game});
 
   final GameResult game;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return GestureDetector(
       // 종료된 경기라 프리뷰 대신 그 경기를 선택한 경기 요약을 연다 (KAN-5).
-      onTap: () => context.pushNamed(
-        GameSummaryScreen.routeName,
-        queryParameters: {'gameId': game.gameId},
-      ),
+      onTap: () {
+        trackHomeCardTap(ref, 'recent_result');
+        context.pushNamed(
+          GameSummaryScreen.routeName,
+          queryParameters: {'gameId': game.gameId},
+        );
+      },
       child: _RecentGameCardShell(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

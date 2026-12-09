@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/retry_policy.dart';
+import '../../../../core/providers/clock_provider.dart';
 import '../../../../core/storage/shared_preferences_provider.dart';
 import '../../../../core/utils/date_label.dart';
 import '../../../../core/utils/result.dart';
@@ -20,6 +21,9 @@ import '../../domain/entities/attendance_source.dart';
 import '../../domain/repositories/attendance_repository.dart';
 import '../../domain/usecases/attendance_usecases.dart';
 
+// 오늘의 경기·홈도 같은 시계를 쓰도록 core로 옮겼다. 기존 import는 그대로 둔다.
+export '../../../../core/providers/clock_provider.dart';
+
 final attendanceRepositoryProvider = Provider<AttendanceRepository>((ref) {
   return AttendanceRepositoryImpl(ref.watch(sharedPreferencesProvider));
 });
@@ -35,9 +39,6 @@ final saveAttendanceRecordsProvider = Provider<SaveAttendanceRecords>((ref) {
 final attendanceAnalyticsProvider = Provider<AttendanceAnalytics>((ref) {
   return const FirebaseAttendanceAnalytics();
 });
-
-/// 지금 시각. 테스트에서 고정하려고 provider로 둔다.
-final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 /// 새 직관 기록 id. 테스트에서 고정하려고 provider로 둔다.
 final attendanceIdGeneratorProvider = Provider<String Function()>(
