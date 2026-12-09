@@ -38,6 +38,31 @@ class Standing extends Equatable {
   /// toUpperCase()를 적용한다 (한글은 대소문자 개념이 없어 영향 없음).
   String get teamVisibleName => teamName.split(' ').first.toUpperCase();
 
+  /// MY팀 카드의 게임차 (KAN-153 B1). 1위이거나 값이 없으면 null.
+  String? get gamesBehindLabel {
+    final gb = gamesBehind?.trim() ?? '';
+    if (rank == 1 || gb.isEmpty || gb == '-' || double.tryParse(gb) == 0) {
+      return null;
+    }
+    return '게임차 $gb';
+  }
+
+  /// MY팀 카드의 연승·연패. 예: `2연승`, `3연패`. 한 경기뿐인 1승·1패,
+  /// 무승부, 알 수 없는 모양은 null. KBO 순위표 연속 칸은 `2승`·`3패`로 오고,
+  /// `2연승` 모양도 받는다.
+  String? get streakLabel {
+    final match = RegExp(
+      r'^(\d+)\s*연?\s*(승|패)$',
+    ).firstMatch(streak?.trim() ?? '');
+    if (match == null) return null;
+    final count = int.parse(match.group(1)!);
+    if (count < 2) return null;
+    return '$count연${match.group(2)}';
+  }
+
+  /// 연승이면 강조색으로 보인다.
+  bool get isWinStreak => streakLabel?.endsWith('승') ?? false;
+
   @override
   List<Object?> get props => [
     seasonYear,

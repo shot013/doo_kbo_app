@@ -9,4 +9,9 @@ void main() {
     expect(monthDayLabel('2026-03-05'), '03.05');
     expect(isoDate(DateTime(2026, 3, 5, 23, 59)), '2026-03-05');
   });
+
+  test('monthDayWithWeekday writes 04.17 (금) and keeps odd input', () {
+    expect(monthDayWithWeekday('2026-04-17'), '04.17 (금)');
+    expect(monthDayWithWeekday('bad'), 'bad');
+  });
 }
