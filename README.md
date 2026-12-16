@@ -31,6 +31,19 @@ KBO 경기 일정과 결과, 순위, 선수 기록, 그리고 내가 다녀온 �
 | 테스트 | `flutter test` 270개 (테스트 파일 63개) |
 | 배포 | `main` 머지 시 CI와 서명 빌드를 거쳐 fastlane으로 Play 비공개 테스트 트랙에 업로드, 프로덕션 출시는 Play Console에서 직접 |
 
+## Claude Code로 개발하는 방식
+
+Claude Code로 개발하면서 규칙, 훅, 스킬, 리뷰용 서브에이전트를 만들어 두었습니다. 세 저장소가 같이 쓰는 규칙은 [doo_kbo_harness_kit](https://github.com/shot013/doo_kbo_harness_kit)에서 관리하고, 이 앱은 그 복사본(`.claude/rules/kit-rules.md`)에 앱 규칙만 더해 씁니다.
+
+| 구분 | 위치 | 이 저장소에서 하는 일 |
+| --- | --- | --- |
+| 규칙 | `CLAUDE.md`, `.claude/rules/*` | 계층 import 방향, 오류 흐름, 색 토큰, PR 전 충돌 확인 |
+| 훅 | `.claude/hooks/*` | 생성 파일 수정 차단, 자동 포맷, 브랜치 이름과 커밋 메시지 검사 |
+| 스킬 | `.claude/skills/*` | `/add-feature`, `/verify`, `/emulator-qa`(에뮬레이터 시나리오 확인), `/bug-report` |
+| 리뷰 서브에이전트 | `.claude/agents/flutter-reviewer.md` | 린터로 잡지 못하는 구조 규칙 검토 |
+
+자세한 내용은 [docs/CLAUDE_CODE.md](docs/CLAUDE_CODE.md)에, 단계별 순서는 [docs/RULE_APPLICATION_ORDER.md](docs/RULE_APPLICATION_ORDER.md)에 있습니다.
+
 ## AI 활용 방식
 
 KBO 직관 앱(Flutter 앱, 수집 서버, 관리자 웹)을 혼자 만들면서 AI를 코드 자동완성 도구가 아니라 역할이 나뉜 팀으로 운영했습니다. 기획, 디자인, 리뷰, 개발을 각각 다른 AI 작업자에게 맡기고, 저는 기획안과 디자인 예상도, 운영 배포 세 지점에서만 직접 판단하고 승인했습니다. 이 방식이 흔들리지 않도록 작업 절차와 저장소 규칙, 코드 리뷰 기준을 문서로 만들어 AI가 매번 같은 기준으로 일하게 했고, 문제가 생길 때마다 그 규칙을 고쳐 왔습니다. 그 결과 약 2주 동안 PR 146건을 머지하고 앱을 여러 차례 스토어에 출시했으며, 기능 변경은 지라 티켓과 기획 문서로 추적할 수 있습니다.
@@ -112,19 +125,6 @@ flutter pub get
 flutter run                                              # 기본 API 서버로 실행
 flutter run --dart-define=BASE_URL=http://<PC-IP>:3651   # 로컬 API 서버로 실행
 ```
-
-## Claude Code로 개발하는 방식
-
-Claude Code로 개발하면서 규칙, 훅, 스킬, 리뷰용 서브에이전트를 만들어 두었습니다. 세 저장소가 같이 쓰는 규칙은 [doo_kbo_harness_kit](https://github.com/shot013/doo_kbo_harness_kit)에서 관리하고, 이 앱은 그 복사본(`.claude/rules/kit-rules.md`)에 앱 규칙만 더해 씁니다.
-
-| 구분 | 위치 | 이 저장소에서 하는 일 |
-| --- | --- | --- |
-| 규칙 | `CLAUDE.md`, `.claude/rules/*` | 계층 import 방향, 오류 흐름, 색 토큰, PR 전 충돌 확인 |
-| 훅 | `.claude/hooks/*` | 생성 파일 수정 차단, 자동 포맷, 브랜치 이름과 커밋 메시지 검사 |
-| 스킬 | `.claude/skills/*` | `/add-feature`, `/verify`, `/emulator-qa`(에뮬레이터 시나리오 확인), `/bug-report` |
-| 리뷰 서브에이전트 | `.claude/agents/flutter-reviewer.md` | 린터로 잡지 못하는 구조 규칙 검토 |
-
-자세한 내용은 [docs/CLAUDE_CODE.md](docs/CLAUDE_CODE.md)에, 단계별 순서는 [docs/RULE_APPLICATION_ORDER.md](docs/RULE_APPLICATION_ORDER.md)에 있습니다.
 
 ## 문서
 
