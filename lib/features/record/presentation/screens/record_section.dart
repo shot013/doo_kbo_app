@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/bottom_nav_spacer.dart';
+import '../../../ask_record/presentation/screens/ask_record_screen.dart';
+import '../../../ask_record/presentation/widgets/ask_entry_card.dart';
 import '../../domain/entities/record_category.dart';
 import '../providers/record_providers.dart';
 import '../widgets/batter_record_table.dart';
@@ -30,6 +33,11 @@ class RecordSection extends ConsumerWidget {
               fontSize: 20,
               fontWeight: FontWeight.w700,
             ),
+          ),
+          const SizedBox(height: 16),
+          // 기록 질문 진입 카드(A안). 표가 불러오는 중·오류·0건이어도 늘 보인다.
+          AskEntryCard(
+            onTap: () => context.pushNamed(AskRecordScreen.routeName),
           ),
           const SizedBox(height: 16),
           const RecordCategoryToggle(),

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/ask_record/presentation/screens/ask_record_screen.dart';
 import '../../features/attendance/presentation/screens/add_attendance_screen.dart';
 import '../../features/attendance/presentation/screens/my_attendance_screen.dart';
 import '../../features/example/presentation/screens/example_screen.dart';
@@ -89,6 +90,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/records',
                 name: 'records',
                 builder: (context, state) => const RecordSection(),
+                routes: [
+                  // 기록 질문은 하단 탭 없이 전체 화면으로 연다 (KAN-166).
+                  GoRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path: AskRecordScreen.routePath,
+                    name: AskRecordScreen.routeName,
+                    builder: (context, state) => const AskRecordScreen(),
+                  ),
+                ],
               ),
             ],
           ),

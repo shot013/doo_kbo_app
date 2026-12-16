@@ -7,7 +7,7 @@
 ```mermaid
 flowchart LR
   user([사용자]) --> app[직관 앱<br/>Flutter, Android]
-  app -- "경기·순위·기록·팀·선수 조회<br/>진입 차단 공지 확인 (2.1.0부터)<br/>사용 지표 전송 (POST /app-events)" --> cf[CloudFront<br/>HTTPS 주소]
+  app -- "경기·순위·기록·팀·선수 조회<br/>진입 차단 공지 확인 (2.1.0부터)<br/>기록 질문 (2.5.0부터)<br/>사용 지표 전송 (POST /app-events)" --> cf[CloudFront<br/>HTTPS 주소]
   cf --> server[운영 서버<br/>doo_kbo_scraping_server, EC2]
   old[2.0.0 이하 앱] -- "HTTP 15.164.113.221:3651" --> server
   server --> db[(PostgreSQL)]
@@ -44,11 +44,12 @@ flowchart TD
   attend --> add[경기 추가]
   attend --> summary
   records --> playerDetail[선수 상세]
+  records --> ask[기록 질문]
   players --> playerDetail
   standings --> teamDetail[팀 상세] --> playerDetail
 ```
 
-하단 탭은 HOME, 나의 직관, 순위, 기록, 선수 순서입니다(2.2.0부터. 그전에는 나의 직관 대신 팀 탭이 있었고, 지금은 순위표의 팀 줄을 눌러 팀 상세로 갑니다). 전력 보강 현황은 서버의 `GET /player-movements`(KBO 선수 이동 현황을 하루 두 번 수집한 것)를, 개막 카운트다운은 다음 시즌 `GET /games`의 첫 경기를 씁니다. 시즌 홈의 MY팀 카드는 `GET /standings`와 `GET /teams`(최근 5경기)를, MY팀 경기가 없는 날의 다음 경기는 `GET /games?teamCode=&status=SCHEDULED`를 씁니다(2.4.0). 끝난 오늘 경기 카드는 경기 요약으로, 나머지는 경기 프리뷰로 갑니다. HOME은 오늘의 경기와 최근 경기 결과로 시즌 홈(MY팀 카드 또는 MY팀 권유 카드, 오늘의 경기, 나의 직관, 최근 경기 결과)과 비시즌 홈(개막 카운트다운, 전력 보강 현황, MY팀 결산, 나의 직관 요약, 시즌 1위)을 고릅니다. 탭마다 상태를 따로 유지하고, 나머지 상세 화면은 탭 없이 전체 화면으로 열립니다. 라우트는 `lib/core/router/app_router.dart` 한 곳에 등록합니다. 진입 차단 공지 팝업은 라우트가 아니라 모든 화면 위에 뜨는 팝업입니다(6장).
+하단 탭은 HOME, 나의 직관, 순위, 기록, 선수 순서입니다(2.2.0부터. 그전에는 나의 직관 대신 팀 탭이 있었고, 지금은 순위표의 팀 줄을 눌러 팀 상세로 갑니다). 기록 탭 제목 아래 "기록 질문하기" 카드는 탭 없이 전체 화면인 기록 질문으로 갑니다(2.5.0, 7장). 전력 보강 현황은 서버의 `GET /player-movements`(KBO 선수 이동 현황을 하루 두 번 수집한 것)를, 개막 카운트다운은 다음 시즌 `GET /games`의 첫 경기를 씁니다. 시즌 홈의 MY팀 카드는 `GET /standings`와 `GET /teams`(최근 5경기)를, MY팀 경기가 없는 날의 다음 경기는 `GET /games?teamCode=&status=SCHEDULED`를 씁니다(2.4.0). 끝난 오늘 경기 카드는 경기 요약으로, 나머지는 경기 프리뷰로 갑니다. HOME은 오늘의 경기와 최근 경기 결과로 시즌 홈(MY팀 카드 또는 MY팀 권유 카드, 오늘의 경기, 나의 직관, 최근 경기 결과)과 비시즌 홈(개막 카운트다운, 전력 보강 현황, MY팀 결산, 나의 직관 요약, 시즌 1위)을 고릅니다. 탭마다 상태를 따로 유지하고, 나머지 상세 화면은 탭 없이 전체 화면으로 열립니다. 라우트는 `lib/core/router/app_router.dart` 한 곳에 등록합니다. 진입 차단 공지 팝업은 라우트가 아니라 모든 화면 위에 뜨는 팝업입니다(6장).
 
 ## 3. 폴더와 계층
 
@@ -64,7 +65,7 @@ flowchart TD
   data --> core[core<br/>Dio, 오류 종류, Result, 색, 공통 위젯]
 ```
 
-기능마다 `presentation`(화면), `domain`(앱이 다루는 데이터와 규칙), `data`(서버·휴대폰 저장소와 주고받기) 세 층으로 나눕니다. `domain`은 다른 층을 모르는 순수 코드입니다. 기능 폴더: home, game, game_summary, standing, record, team, player, player_movement(전력 보강 현황), favorite_team, attendance, usage_metrics, entry_notice(진입 차단 공지), main(탭 셸), example(새 기능 템플릿).
+기능마다 `presentation`(화면), `domain`(앱이 다루는 데이터와 규칙), `data`(서버·휴대폰 저장소와 주고받기) 세 층으로 나눕니다. `domain`은 다른 층을 모르는 순수 코드입니다. 기능 폴더: home, game, game_summary, standing, record, team, player, player_movement(전력 보강 현황), favorite_team, attendance, usage_metrics, entry_notice(진입 차단 공지), ask_record(기록 질문), main(탭 셸), example(새 기능 템플릿).
 
 ## 4. 데이터 조회 흐름
 
@@ -131,7 +132,33 @@ sequenceDiagram
 
 어떤 공지를 띄울지는 서버가 정하고(켜짐, 노출 기간, 강제 업데이트는 최소 버전), 앱은 받은 공지를 그대로 보여 줍니다. 서버가 답하지 않으면 앱을 막지 않고 평소처럼 들어갑니다. 팝업이 뜰 때와 확인을 누를 때 사용 지표(`entry_notice_shown`, `entry_notice_confirm`)를 남깁니다. 서버 명세는 지라 KAN-100 댓글, 화면 규칙은 정책서 4.6에 있습니다.
 
-## 7. 빌드와 배포
+## 7. 기록 질문 흐름 (2.5.0부터)
+
+```mermaid
+sequenceDiagram
+  participant S as 기록 질문 화면
+  participant N as AskRecordNotifier
+  participant L as 휴대폰 저장소
+  participant API as 서버 POST /ask-record
+  S->>N: 질문 보내기 (직접 입력 / 추천 질문 / 다시 시도)
+  N->>N: 인터넷 연결 확인 → 끊겼으면 보내지 않고 안내 띠
+  N->>API: installId, question (최대 100자, 30초까지 기다림)
+  alt 답을 찾음 / 범위 밖 / 기록 없음
+    API-->>N: 200 status, 답 문장, 근거 표(최대 10줄), 기준, seasonRange
+    N->>S: 답 카드 + 도움 됐어요 / 이상해요 (POST /ask-record/:answerId/feedback)
+  else 횟수 초과
+    API-->>N: 429 limit, retryAfterSeconds
+    N->>L: 하루 한도면 풀리는 시각 저장 → 다시 열어도 입력 잠김
+    N->>S: 한도 카드 (분당 한도는 남은 초를 세는 버튼)
+  else 서버 오류, 모델 꺼짐
+    API-->>N: 503 등
+    N->>S: 오류 카드 + 다시 시도
+  end
+```
+
+질문을 SQL로 바꾸고 답을 만드는 일은 모두 서버가 합니다. 앱은 질문을 보내고 받은 결과 종류(`status`)대로 카드를 고를 뿐입니다. 추천 질문은 `GET /ask-record/suggestions`로 받고, 못 받으면 앱에 넣어 둔 기본 질문을 씁니다. 사용 지표는 `ask_submit`(보낼 때, 보낸 방법), `ask_answered`(결과 종류), `ask_failed`(한도 종류, 오류, 오프라인), `ask_feedback`(평가와 결과 종류)을 남깁니다. 서버 응답 형식은 지라 KAN-164 댓글, 화면은 킥오프 5603329의 확정 예상도에 있습니다.
+
+## 8. 빌드와 배포
 
 ```mermaid
 flowchart LR

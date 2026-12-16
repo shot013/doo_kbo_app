@@ -70,5 +70,17 @@ void main() {
 
     expect(find.text('기록 정보를 불러오지 못했습니다.'), findsOneWidget);
     expect(find.text(recordTapHintMessage), findsNothing);
+    // 기록 질문 진입 카드는 표 상태와 상관없이 보인다 (KAN-166).
+    expect(find.text('기록 질문하기'), findsOneWidget);
+  });
+
+  testWidgets('제목과 토글 사이에 기록 질문 진입 카드를 둔다', (tester) async {
+    await _pump(tester, _FakeBatters(const []));
+    await tester.pumpAndSettle();
+
+    final card = tester.getTopLeft(find.text('기록 질문하기')).dy;
+    expect(card, greaterThan(tester.getTopLeft(find.text('기록')).dy));
+    expect(card, lessThan(tester.getTopLeft(find.text('타자 기록')).dy));
+    expect(find.text('궁금한 기록을 말로 물어보세요'), findsOneWidget);
   });
 }
