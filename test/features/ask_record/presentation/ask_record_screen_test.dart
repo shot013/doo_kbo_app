@@ -21,6 +21,10 @@ class _RecordingTracker extends UsageTracker {
   _RecordingTracker() : super.disabled();
 
   final actions = <String>[];
+  final tabs = <String>[];
+
+  @override
+  void tab(String name) => tabs.add(name);
 
   @override
   void action(String name, [Map<String, Object?>? params]) =>
@@ -96,21 +100,27 @@ late _FakeRepository _repository;
 late _RecordingTracker _tracker;
 var _now = DateTime.utc(2026, 12, 16, 12);
 
+late GoRouter _router;
+
+/// 앱처럼 HOME 탭에서 앱바 버튼으로 들어온 상태를 만든다 (KAN-171).
 Future<void> _pump(WidgetTester tester) async {
-  final router = GoRouter(
-    initialLocation: '/records/ask',
+  _router = GoRouter(
+    initialLocation: '/',
     routes: [
+      GoRoute(
+        path: '/',
+        name: 'home',
+        builder: (context, state) => const Scaffold(body: Text('HOME 탭')),
+      ),
       GoRoute(
         path: '/records',
         name: 'records',
         builder: (context, state) => const Scaffold(body: Text('기록 탭')),
-        routes: [
-          GoRoute(
-            path: AskRecordScreen.routePath,
-            name: AskRecordScreen.routeName,
-            builder: (context, state) => const AskRecordScreen(),
-          ),
-        ],
+      ),
+      GoRoute(
+        path: AskRecordScreen.routePath,
+        name: AskRecordScreen.routeName,
+        builder: (context, state) => const AskRecordScreen(),
       ),
     ],
   );
@@ -121,9 +131,11 @@ Future<void> _pump(WidgetTester tester) async {
         usageTrackerProvider.overrideWithValue(_tracker),
         clockProvider.overrideWithValue(() => _now),
       ],
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(routerConfig: _router),
     ),
   );
+  await tester.pumpAndSettle();
+  unawaited(_router.pushNamed<void>(AskRecordScreen.routeName));
   await tester.pumpAndSettle();
 }
 
@@ -219,10 +231,23 @@ void main() {
     expect(_repository.rated, [AskRating.bad]);
     expect(_tracker.actions, contains('ask_feedback:bad,answered'));
 
+    // HOME에서 들어왔어도 기록 탭을 연다 (KAN-171).
     await tester.ensureVisible(find.text(AskRatingButtons.openRecords));
     await tester.tap(find.text(AskRatingButtons.openRecords));
     await tester.pumpAndSettle();
     expect(find.text('기록 탭'), findsOneWidget);
+    expect(find.text('HOME 탭'), findsNothing);
+    // 기록 탭을 먼저 세어 0초짜리 HOME 진입이 끼지 않게 한다.
+    expect(_tracker.tabs, ['records']);
+  });
+
+  testWidgets('back returns to the tab it was opened from', (tester) async {
+    await _pump(tester);
+    expect(find.byType(AskRecordScreen), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('HOME 탭'), findsOneWidget);
   });
 
   testWidgets('a failed rating is undone', (tester) async {

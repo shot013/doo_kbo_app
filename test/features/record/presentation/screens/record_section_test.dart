@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jikgwan/features/record/domain/entities/batter_record.dart';
 import 'package:jikgwan/features/record/presentation/providers/record_providers.dart';
 import 'package:jikgwan/features/record/presentation/screens/record_section.dart';
+import 'package:jikgwan/features/record/presentation/widgets/record_category_toggle.dart';
 import 'package:jikgwan/features/record/presentation/widgets/record_tap_hint.dart';
 
 class _FakeBatters extends BatterRecordListNotifier {
@@ -70,17 +71,16 @@ void main() {
 
     expect(find.text('기록 정보를 불러오지 못했습니다.'), findsOneWidget);
     expect(find.text(recordTapHintMessage), findsNothing);
-    // 기록 질문 진입 카드는 표 상태와 상관없이 보인다 (KAN-166).
-    expect(find.text('기록 질문하기'), findsOneWidget);
   });
 
-  testWidgets('제목과 토글 사이에 기록 질문 진입 카드를 둔다', (tester) async {
+  testWidgets('기록 질문 카드 없이 제목 아래 바로 토글을 둔다', (tester) async {
     await _pump(tester, _FakeBatters(const []));
     await tester.pumpAndSettle();
 
-    final card = tester.getTopLeft(find.text('기록 질문하기')).dy;
-    expect(card, greaterThan(tester.getTopLeft(find.text('기록')).dy));
-    expect(card, lessThan(tester.getTopLeft(find.text('타자 기록')).dy));
-    expect(find.text('궁금한 기록을 말로 물어보세요'), findsOneWidget);
+    // 기록 질문은 앱바 버튼으로 옮겼다 (KAN-171). 제목 아래 16 뒤 토글.
+    expect(find.text('기록 질문하기'), findsNothing);
+    final titleBottom = tester.getBottomLeft(find.text('기록')).dy;
+    final toggleTop = tester.getTopLeft(find.byType(RecordCategoryToggle)).dy;
+    expect(toggleTop - titleBottom, 16);
   });
 }
