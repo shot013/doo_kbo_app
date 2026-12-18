@@ -21,6 +21,10 @@ class _RecordingTracker extends UsageTracker {
   _RecordingTracker() : super.disabled();
 
   final actions = <String>[];
+  final tabs = <String>[];
+
+  @override
+  void tab(String name) => tabs.add(name);
 
   @override
   void action(String name, [Map<String, Object?>? params]) =>
@@ -233,6 +237,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('기록 탭'), findsOneWidget);
     expect(find.text('HOME 탭'), findsNothing);
+    // 기록 탭을 먼저 세어 0초짜리 HOME 진입이 끼지 않게 한다.
+    expect(_tracker.tabs, ['records']);
   });
 
   testWidgets('back returns to the tab it was opened from', (tester) async {

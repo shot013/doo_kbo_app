@@ -265,6 +265,9 @@ class _AskRecordAppBarButtonState extends ConsumerState<AskRecordAppBarButton> {
       button: true,
       label: AskRecordAppBarButton.semanticsLabel,
       excludeSemantics: true,
+      // 자식의 탭 동작이 의미 노드에서 빠지므로 여기서 다시 준다. 없으면
+      // 접근성 서비스에 눌리는 항목으로 잡히지 않는다(QA 2026-12-18).
+      onTap: _open,
       child: _AppBarPill(
         onTap: _open,
         padding: _askPadding,
