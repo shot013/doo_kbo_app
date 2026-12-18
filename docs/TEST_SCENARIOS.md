@@ -96,6 +96,22 @@ flowchart LR
 | OFF-07 | 즐겨찾기 해제 → HOME | 전력 보강 카드가 `최근 소식`(최근 7일 전체 구단 이동 중 3건, `키움 → 롯데` 꼴. 7일 안에 이동이 없으면 카드가 없다), 결산이 `2026 시즌 결산`(우승팀 `2026 한국시리즈 우승`, 상위 3팀, `MY팀 고르고 우리 팀 결산 보기`)으로 바뀐다. 버튼을 누르면 즐겨찾기 팀 시트가 열린다. |
 | OFF-08 | `logclear` → `pull` | 경기, 팀, 기록, 선수 이동, 개막 일정을 다시 요청한다. |
 
+### 개막 준비 홈 `OPEN` (2.6.0부터)
+
+1월 1일부터 개막 전날까지의 비시즌 홈(KAN-174, 킥오프 6651931). **데이터 조건**: OFF와 같고, 다음 시즌 일정이 서버에 있음(`/games?seasonYear=2027&series=REGULAR…`가 1건 이상). 일정이 없으면 OPEN-07만 판정하고 나머지는 보류다. 12월에 확인하려면 기기 날짜를 바꾼다: `adb shell settings put global auto_time 0` → `adb root` → `adb shell date 010112002027.00`(2027-01-01 12:00) → `restart`. 끝나면 `auto_time 1`로 되돌린다.
+
+| ID | 단계 | 기대 결과 |
+|---|---|---|
+| OPEN-01 | 기기 날짜 12월 31일, HOME | 지금의 비시즌 홈 그대로(OFF-01~03): 날짜 줄 아래 얇은 개막 띠, 그 아래 `전력 보강 현황` 카드. |
+| OPEN-02 | 기기 날짜 1월 1일, MY팀 있음, HOME | 위에서부터 날짜 줄, 큰 카운트다운(`2027 시즌 개막까지`, `D-N`, 오른쪽 `MM.DD (요일)`과 `MY팀 vs 상대 · 구장`), `MY팀 개막 일정`(오른쪽 `첫 N경기`, 줄마다 `MM.DD (요일)`·`HH:MM`·상대 로고·`상대전`·`홈 · 구장`/`원정 · 구장`, 첫 줄이 개막일이면 `개막전` 배지), `MY팀 2026 결산`, `나의 직관 2026`, `2026 시즌 1위`, 맨 아래 `전력 보강 현황 · FA·트레이드·방출 소식` 한 줄, 방침 줄. 전력 보강 카드는 없다. `/games?teamCode=<MY팀>&seasonYear=2027&series=REGULAR…&limit=5`를 요청한다. |
+| OPEN-03 | `개막전 다른 경기 N개 보기` → 다시 누름 | 같은 카드 안에 `MM.DD (요일) 개막전 다른 경기`와 나머지 개막전(시각, 홈 로고 홈 vs 원정 원정 로고, 구장)이 펼쳐지고 글자가 `개막전 다른 경기 접기`로 바뀐다. 다시 누르면 접힌다. 경기 줄은 눌리지 않는다. 개막일에 MY팀 경기뿐이면 펼치기 줄이 없다. |
+| OPEN-04 | 한 줄 링크 누름 | 전력 보강 현황이 MY팀이 골라진 채로 열린다. 이동이 없으면 그 화면의 빈 상태가 보인다. |
+| OPEN-05 | 즐겨찾기 해제 → HOME | 카운트다운 오른쪽 둘째 줄이 `개막전 N경기`, 카드가 `2027 개막전`(오른쪽 `MM.DD (요일) · N경기`, 개막일 경기 전부, 왼쪽이 홈 팀)이고 누르는 곳이 없다. `MY팀 고르고 우리 팀 결산 보기`는 결산 카드에 그대로 있다. |
+| OPEN-06 | 앱을 다시 켜며 지켜봄 | 불러오는 동안 카운트다운과 일정 카드 자리에 빈 틀(도는 표시 없음)이 잠깐 보이고, 아래 카드가 밀리지 않는다. 시각이 없는 경기는 날짜만, 구장이 없으면 `홈`/`원정`만 적고 `미정` 같은 글자는 없다. |
+| OPEN-07 | 기기 날짜 1월 1일인데 다음 시즌 일정 없음(또는 비행기 모드로 일정 실패) | 지금의 비시즌 홈(전력 보강 카드 포함)이 보이고 오류 글자는 없다. |
+| OPEN-08 | 기기 날짜를 개막일로, 그날 경기를 아직 못 불러온 경우 | 윗글이 `2027 시즌 개막`, 숫자가 `D-DAY`. 개막일 다음 날로 바꾸면 카운트다운이 숨고 지금의 비시즌 홈이 보인다(오늘 경기가 있으면 시즌 홈). |
+| OPEN-09 | `adb shell settings put system font_scale 1.3` → `restart`(끝나면 `1.0`) | 카운트다운의 `D-N`과 일정 줄의 글자가 잘리지 않고 줄 높이가 늘어난다. 펼친 개막전 줄은 폭이 모자라면 구장 글자부터 말줄임한다. |
+
 ### 전력 보강 현황 `MOV` (2.2.0부터)
 
 비시즌 홈의 전력 보강 카드로 엽니다. **데이터 조건**: `/player-movements`가 200(서버 배포 전에는 404라 MOV 전체 보류).
@@ -204,7 +220,7 @@ HOME의 최근 경기 카드나 빈 카드의 `최근경기 요약 보러가기`
 | MET-01 | `logclear` → `restart` → 5초 | logcat에 `[usage] 전송 N건`(N ≥ 2: `app_start`, `home` 화면)이 찍히고, 앱 요청이 모두 `https://dd4ur987mn56u.cloudfront.net`으로 간다. |
 | MET-02 | `tab 2` → `tab 4` → 선수 행 탭 → 뒤로 → `background` | logcat에 `[usage] 전송 N건`. 관리자 웹 앱 화면 순위에 `standings`, `players`, `playerDetail`이 보이고 `players`의 직전 화면에 `playerDetail`이 있다. |
 | MET-03 | 경기 요약 → `이 경기 직관했어요` → 다시 눌러 해제 → 즐겨찾기 팀 선택 → `background` | 관리자 웹 액션 순위에 `attendance_check`, `attendance_uncheck`, `favorite_team_set`이 보인다. |
-| MET-05 | (2.2.0, 비시즌) 비시즌 홈 카드 몇 개 누름 → 전력 보강 현황 → `background` | 관리자 웹 화면 순위에 `playerMovements`, 나의 직관 탭 진입은 `myAttendance`. 액션 순위에 `home_card_tap`(params `card`: stove_league, team_review, pick_team, attendance, attendance_add, season_leaders). |
+| MET-05 | (2.2.0, 비시즌) 비시즌 홈 카드 몇 개 누름 → 전력 보강 현황 → `background` | 관리자 웹 화면 순위에 `playerMovements`, 나의 직관 탭 진입은 `myAttendance`. 액션 순위에 `home_card_tap`(params `card`: stove_league, team_review, pick_team, attendance, attendance_add, season_leaders, 2.6.0부터 1월 1일 이후 개막 일정 카드를 펼칠 때 opening_schedule). |
 | MET-06 | (2.3.2) 기본 디버그 빌드 → `logclear` → `restart` → 화면 몇 개 이동 → `background` | logcat에 `[usage] 테스트 환경이라 사용 지표를 보내지 않습니다`가 찍히고 `[usage] 전송`은 없다. 관리자 웹 앱 > 사용자 시작에 이 에뮬레이터의 새 설치가 생기지 않는다. |
 | MET-04 | `net off` → 화면 몇 개 이동 → `net on` → 60초 | 오프라인 동안 `[usage] 전송 실패`, 다시 연결되면 쌓인 이벤트가 전송된다. 앱 사용은 막히지 않는다. |
 

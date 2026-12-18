@@ -20,6 +20,7 @@ import '../../domain/usecases/get_games.dart';
 import '../../domain/usecases/get_next_game.dart';
 import '../../domain/usecases/get_recent_game_results.dart';
 import '../../domain/usecases/get_season_opener.dart';
+import '../../domain/usecases/get_team_opening_games.dart';
 
 final gameRemoteDataSourceProvider = Provider<GameRemoteDataSource>((ref) {
   return GameRemoteDataSourceImpl(ref.watch(dioProvider));
@@ -163,3 +164,28 @@ final seasonOpenerProvider = FutureProvider.autoDispose
         Err(:final failure) => throw failure,
       };
     });
+
+final getTeamOpeningGamesProvider = Provider<GetTeamOpeningGames>((ref) {
+  return GetTeamOpeningGames(ref.watch(gameRepositoryProvider));
+});
+
+/// MY팀의 다음 시즌 정규시즌 첫 5경기 (KAN-174 MY팀 개막 일정 카드). 홈의
+/// 카드라 서버 오류만 짧게 다시 하고, 그래도 안 되면 개막전 카드로 대신한다.
+final teamOpeningGamesProvider = FutureProvider.autoDispose
+    .family<List<Game>, ({String teamCode, int seasonYear})>(
+      retry: retryServerErrorsOnly,
+      (ref, key) async {
+        final result = await ref
+            .read(getTeamOpeningGamesProvider)
+            .call(
+              GetTeamOpeningGamesParams(
+                teamCode: key.teamCode,
+                seasonYear: key.seasonYear,
+              ),
+            );
+        return switch (result) {
+          Ok(:final value) => value,
+          Err(:final failure) => throw failure,
+        };
+      },
+    );

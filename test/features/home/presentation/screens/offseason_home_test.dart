@@ -1,14 +1,17 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jikgwan/core/error/exceptions.dart';
 import 'package:jikgwan/features/attendance/data/models/attendance_record_model.dart';
 import 'package:jikgwan/features/attendance/data/repositories/attendance_repository_impl.dart';
 import 'package:jikgwan/features/attendance/domain/entities/attendance_record.dart';
 import 'package:jikgwan/features/attendance/presentation/screens/add_attendance_screen.dart';
 import 'package:jikgwan/features/attendance/presentation/screens/my_attendance_screen.dart';
 import 'package:jikgwan/features/game/data/models/game_model.dart';
+import 'package:jikgwan/features/game/domain/entities/game_status.dart';
 import 'package:jikgwan/features/home/presentation/screens/home_body.dart';
 import 'package:jikgwan/features/player_movement/data/models/player_movement_model.dart';
 import 'package:jikgwan/features/player_movement/presentation/providers/player_movement_providers.dart';
@@ -158,16 +161,115 @@ final _routes = [
   ),
 ];
 
-/// 개막 일정을 정해 둘 수 있는 경기 데이터 소스.
+/// 개막 일정과 MY팀 개막 일정을 정해 둘 수 있는 경기 데이터 소스.
 class _Games extends FakeGameDataSource {
-  _Games({super.results, this.opening = const []});
+  _Games({
+    super.results,
+    this.opening = const [],
+    this.teamGames = const {},
+    this.teamGamesPending,
+    this.teamGamesFail = false,
+    this.openingPending,
+  });
 
   final List<GameModel> opening;
+  final Map<String, List<GameModel>> teamGames;
+
+  /// 있으면 MY팀 개막 일정이 이것이 끝날 때까지 오지 않는다.
+  final Completer<void>? teamGamesPending;
+  final bool teamGamesFail;
+
+  /// 있으면 개막 일정이 이것이 끝날 때까지 오지 않는다.
+  final Completer<void>? openingPending;
+  final teamRequests = <String>[];
 
   @override
-  Future<List<GameModel>> getSeasonOpeningGames(int seasonYear) async =>
-      opening;
+  Future<List<GameModel>> getSeasonOpeningGames(int seasonYear) async {
+    await openingPending?.future;
+    return opening;
+  }
+
+  @override
+  Future<List<GameModel>> getTeamSeasonOpeningGames({
+    required String teamCode,
+    required int seasonYear,
+    required int limit,
+  }) async {
+    teamRequests.add('$teamCode:$seasonYear:$limit');
+    await teamGamesPending?.future;
+    if (teamGamesFail) throw const ServerException();
+    return teamGames[teamCode] ?? const [];
+  }
 }
+
+const _teamNames = {
+  'LG': 'LG 트윈스',
+  'OB': '두산 베어스',
+  'SK': 'SSG 랜더스',
+  'HT': 'KIA 타이거즈',
+  'SS': '삼성 라이온즈',
+  'WO': '키움 히어로즈',
+  'LT': '롯데 자이언츠',
+  'HH': '한화 이글스',
+  'NC': 'NC 다이노스',
+  'KT': 'KT 위즈',
+};
+
+/// 2027 정규시즌 예정 경기. [hour]·[minute]은 한국 시간, null이면 시각 없음(00:00).
+GameModel _scheduled(
+  String date,
+  String home,
+  String away, {
+  int? hour = 14,
+  int minute = 0,
+  String? stadium,
+}) {
+  final day = DateTime.parse(date);
+  return GameModel(
+    id: '${date.replaceAll('-', '')}$away${home}0',
+    seasonYear: 2027,
+    gameDate: date,
+    scheduledAt: DateTime.utc(
+      day.year,
+      day.month,
+      day.day,
+      hour ?? 0,
+      minute,
+    ).subtract(const Duration(hours: 9)),
+    stadium: stadium,
+    homeTeamCode: home,
+    homeTeamName: _teamNames[home]!,
+    awayTeamCode: away,
+    awayTeamName: _teamNames[away]!,
+    homeScore: null,
+    awayScore: null,
+    homeStarterPitcher: null,
+    awayStarterPitcher: null,
+    currentInning: null,
+    status: GameStatus.scheduled,
+  );
+}
+
+/// 2027-03-20 (토) 개막전 5경기 (예상도 02).
+final _openingDay = [
+  _scheduled('2027-03-20', 'LG', 'OB', stadium: '잠실'),
+  _scheduled('2027-03-20', 'SK', 'HT', stadium: '문학'),
+  _scheduled('2027-03-20', 'SS', 'WO', stadium: '대구'),
+  _scheduled('2027-03-20', 'LT', 'HH', stadium: '사직'),
+  _scheduled('2027-03-20', 'NC', 'KT', stadium: '창원'),
+];
+
+/// LG의 첫 5경기 (예상도 01 ②).
+final _lgGames = [
+  _scheduled('2027-03-20', 'LG', 'OB', stadium: '잠실'),
+  _scheduled('2027-03-21', 'LG', 'OB', stadium: '잠실'),
+  _scheduled('2027-03-23', 'KT', 'LG', hour: 18, minute: 30, stadium: '수원'),
+  _scheduled('2027-03-24', 'KT', 'LG', hour: 18, minute: 30, stadium: '수원'),
+  _scheduled('2027-03-25', 'KT', 'LG', hour: 18, minute: 30, stadium: '수원'),
+];
+
+/// 2027-01-01 (금) 12:00. 개막(03-20)까지 D-78.
+final _newYear = DateTime(2027, 1, 1, 12);
 
 /// 2026-11-08 한국시리즈 끝 경기(LG 승). 테스트의 오늘은 2026-11-28이라 비시즌.
 final _ksFinal = [
@@ -205,12 +307,14 @@ void main() {
     Map<String, Object> prefs = const {},
     bool emptyRecords = false,
     PlayerMovementsModel? movements,
+    DateTime? now,
   }) async {
     tracker = _RecordingTracker();
     records = _FakeRecords(empty: emptyRecords);
     final harness = AttendanceHarness(
       games: games ?? _offseasonGames,
       initialPrefs: prefs,
+      now: now,
     );
     await harness.pump(
       tester,
@@ -393,5 +497,285 @@ void main() {
     );
 
     expect(find.text('전력 보강 현황'), findsNothing);
+  });
+
+  group('opening prep from January 1 (KAN-174)', () {
+    _Games prepGames({
+      List<GameModel>? opening,
+      Map<String, List<GameModel>>? teamGames,
+      Completer<void>? pending,
+      bool fail = false,
+    }) => _Games(
+      results: _ksFinal,
+      opening: opening ?? _openingDay,
+      teamGames: teamGames ?? {'LG': _lgGames},
+      teamGamesPending: pending,
+      teamGamesFail: fail,
+    );
+
+    testWidgets('December 31 keeps the band and the stove league card', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        games: prepGames(),
+        prefs: {'favorite_team_code': 'LG'},
+        movements: sampleMovements(),
+        now: DateTime(2026, 12, 31, 12),
+      );
+
+      expect(find.text('2027 개막까지 '), findsOneWidget);
+      expect(find.text('D-79'), findsOneWidget);
+      expect(find.text('전체 구단 현황 보기'), findsOneWidget);
+      expect(find.text('MY팀 개막 일정'), findsNothing);
+      expect(find.text('FA·트레이드·방출 소식'), findsNothing);
+    });
+
+    testWidgets('favorite team sees the countdown, its first 5 games and the '
+        'stove league line', (tester) async {
+      final games = prepGames();
+      await pump(
+        tester,
+        games: games,
+        prefs: {'favorite_team_code': 'LG'},
+        movements: sampleMovements(),
+        now: _newYear,
+      );
+
+      expect(games.teamRequests, ['LG:2027:5']);
+      expect(find.text('01.01 (금)'), findsOneWidget);
+      expect(find.text('2027 시즌 개막까지'), findsOneWidget);
+      expect(find.text('D-78'), findsOneWidget);
+      expect(find.text('03.20 (토)'), findsNWidgets(2));
+      expect(find.text('LG vs 두산 · 잠실'), findsOneWidget);
+      expect(find.text('2027 개막까지 '), findsNothing);
+
+      expect(find.text('MY팀 개막 일정'), findsOneWidget);
+      expect(find.text('첫 5경기'), findsOneWidget);
+      expect(find.text('두산전'), findsNWidgets(2));
+      expect(find.text('KT전'), findsNWidgets(3));
+      expect(find.text('홈 · 잠실'), findsNWidgets(2));
+      expect(find.text('원정 · 수원'), findsNWidgets(3));
+      expect(find.text('14:00'), findsNWidgets(2));
+      expect(find.text('18:30'), findsNWidgets(3));
+      expect(find.text('개막전'), findsOneWidget);
+
+      // 전력 보강 현황 카드 대신 맨 아래 한 줄.
+      expect(find.text('전체 구단 현황 보기'), findsNothing);
+      expect(find.text('영입 2'), findsNothing);
+      expect(find.text('전력 보강 현황'), findsOneWidget);
+      expect(find.text('FA·트레이드·방출 소식'), findsOneWidget);
+      expect(find.text('MY팀 2026 결산'), findsOneWidget);
+      expect(find.text('나의 직관 2026'), findsOneWidget);
+      expect(find.text('2026 시즌 1위'), findsOneWidget);
+
+      await tester.tap(find.text('FA·트레이드·방출 소식'));
+      await tester.pumpAndSettle();
+      expect(find.text('movements:LG'), findsOneWidget);
+      expect(tracker.actions, ['home_card_tap:stove_league']);
+    });
+
+    testWidgets('the expand row shows the other opening games in place', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        games: prepGames(),
+        prefs: {'favorite_team_code': 'LG'},
+        now: _newYear,
+      );
+
+      expect(find.text('SSG'), findsNothing);
+      await tester.tap(find.text('개막전 다른 경기 4개 보기'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('03.20 (토) 개막전 다른 경기'), findsOneWidget);
+      expect(find.text('SSG'), findsOneWidget);
+      expect(find.text('KIA'), findsOneWidget);
+      expect(find.text('문학'), findsOneWidget);
+      expect(find.text('창원'), findsOneWidget);
+      expect(find.text('개막전 다른 경기 접기'), findsOneWidget);
+
+      await tester.tap(find.text('개막전 다른 경기 접기'));
+      await tester.pumpAndSettle();
+      expect(find.text('SSG'), findsNothing);
+      // 펼칠 때만 센다.
+      expect(tracker.actions, ['home_card_tap:opening_schedule']);
+    });
+
+    testWidgets('without a favorite team the card shows all opening games', (
+      tester,
+    ) async {
+      final games = prepGames();
+      await pump(tester, games: games, now: _newYear);
+
+      expect(games.teamRequests, isEmpty);
+      expect(find.text('개막전 5경기'), findsOneWidget);
+      expect(find.text('2027 개막전'), findsOneWidget);
+      expect(find.text('03.20 (토) · 5경기'), findsOneWidget);
+      expect(find.text('LG'), findsWidgets);
+      expect(find.text('잠실'), findsOneWidget);
+      expect(find.text('14:00'), findsNWidgets(5));
+      expect(find.textContaining('개막전 다른 경기'), findsNothing);
+      expect(find.text('MY팀 고르고 우리 팀 결산 보기'), findsOneWidget);
+      expect(find.text('FA·트레이드·방출 소식'), findsOneWidget);
+    });
+
+    testWidgets('no favorite team games falls back to the opening games', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        games: prepGames(teamGames: const {}),
+        prefs: {'favorite_team_code': 'LG'},
+        now: _newYear,
+      );
+
+      expect(find.text('MY팀 개막 일정'), findsNothing);
+      expect(find.text('2027 개막전'), findsOneWidget);
+    });
+
+    testWidgets('a failed favorite team schedule falls back quietly', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        games: prepGames(fail: true),
+        prefs: {'favorite_team_code': 'LG'},
+        now: _newYear,
+      );
+      // 서버 오류는 두 번까지 짧게 다시 한다 (retryServerErrorsOnly).
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+
+      expect(find.text('D-78'), findsOneWidget);
+      expect(find.text('2027 개막전'), findsOneWidget);
+    });
+
+    testWidgets('holds the card place while the team schedule loads', (
+      tester,
+    ) async {
+      final pending = Completer<void>();
+      await pump(
+        tester,
+        games: prepGames(pending: pending),
+        prefs: {'favorite_team_code': 'LG'},
+        now: _newYear,
+      );
+
+      expect(find.text('D-78'), findsOneWidget);
+      expect(find.text('MY팀 개막 일정'), findsOneWidget);
+      expect(find.text('두산전'), findsNothing);
+
+      pending.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('두산전'), findsNWidgets(2));
+    });
+
+    testWidgets('holds both places without the stove card while the '
+        'opening schedule loads', (tester) async {
+      final pending = Completer<void>();
+      await pump(
+        tester,
+        games: _Games(
+          results: _ksFinal,
+          opening: _openingDay,
+          openingPending: pending,
+        ),
+        prefs: {'favorite_team_code': 'OB'},
+        movements: sampleMovements(),
+        now: _newYear,
+      );
+
+      expect(find.text('MY팀 2026 결산'), findsOneWidget);
+      expect(find.textContaining('개막까지'), findsNothing);
+      expect(find.text('전력 보강 현황'), findsNothing);
+      expect(find.text('전체 구단 현황 보기'), findsNothing);
+
+      pending.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('D-78'), findsOneWidget);
+      expect(find.text('2027 개막전'), findsOneWidget);
+    });
+
+    testWidgets('few games, no time and no stadium show what exists', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        games: prepGames(
+          teamGames: {
+            'LG': [
+              _scheduled('2027-03-20', 'LG', 'OB', hour: null),
+              _scheduled('2027-03-21', 'LG', 'OB', hour: null),
+              _scheduled('2027-03-23', 'KT', 'LG', hour: null),
+            ],
+          },
+        ),
+        prefs: {'favorite_team_code': 'LG'},
+        now: _newYear,
+      );
+
+      expect(find.text('첫 3경기'), findsOneWidget);
+      expect(find.text('홈'), findsNWidgets(2));
+      expect(find.text('원정'), findsOneWidget);
+      expect(find.text('00:00'), findsNothing);
+      expect(find.text('미정'), findsNothing);
+    });
+
+    testWidgets('only the favorite team plays opening day: no expand row', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        games: prepGames(opening: [_openingDay.first]),
+        prefs: {'favorite_team_code': 'LG'},
+        now: _newYear,
+      );
+
+      expect(find.text('MY팀 개막 일정'), findsOneWidget);
+      expect(find.textContaining('개막전 다른 경기'), findsNothing);
+    });
+
+    testWidgets('opening day shows D-DAY', (tester) async {
+      await pump(
+        tester,
+        games: prepGames(),
+        prefs: {'favorite_team_code': 'LG'},
+        now: DateTime(2027, 3, 20, 9),
+      );
+
+      expect(find.text('2027 시즌 개막'), findsOneWidget);
+      expect(find.text('D-DAY'), findsOneWidget);
+    });
+
+    testWidgets('no next season schedule keeps the current offseason home', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        games: prepGames(opening: const []),
+        prefs: {'favorite_team_code': 'OB'},
+        movements: sampleMovements(),
+        now: _newYear,
+      );
+
+      expect(find.textContaining('개막까지'), findsNothing);
+      expect(find.text('전체 구단 현황 보기'), findsOneWidget);
+      expect(find.text('FA·트레이드·방출 소식'), findsNothing);
+    });
+
+    testWidgets('after opening day the countdown hides', (tester) async {
+      await pump(
+        tester,
+        games: prepGames(),
+        prefs: {'favorite_team_code': 'OB'},
+        movements: sampleMovements(),
+        now: DateTime(2027, 3, 21, 12),
+      );
+
+      expect(find.textContaining('개막'), findsNothing);
+      expect(find.text('전체 구단 현황 보기'), findsOneWidget);
+    });
   });
 }
