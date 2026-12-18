@@ -16,4 +16,10 @@ abstract interface class GameRepository {
   Future<Result<List<Game>>> getSeasonOpeningGames(int seasonYear);
 
   Future<Result<List<Game>>> getScheduledTeamGames(String teamCode);
+
+  Future<Result<List<Game>>> getTeamSeasonOpeningGames({
+    required String teamCode,
+    required int seasonYear,
+    required int limit,
+  });
 }

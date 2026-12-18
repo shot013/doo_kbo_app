@@ -144,4 +144,28 @@ void main() {
       expect(nextGameAfter(const [], '2026-04-18'), isNull);
     });
   });
+
+  group('opening schedule labels (KAN-174)', () {
+    test('a 00:00 KST schedule has no start time', () {
+      expect(_game().hasStartTime, isTrue);
+      expect(
+        _game(scheduledAt: DateTime.utc(2026, 4, 17, 15)).hasStartTime,
+        isFalse,
+      );
+      expect(_game().startTimeOrEmpty, '18:30');
+      expect(
+        _game(scheduledAt: DateTime.utc(2026, 4, 17, 15)).startTimeOrEmpty,
+        '',
+      );
+    });
+
+    test('names the opponent and home or away with the stadium', () {
+      expect(_game().opponentCodeOf('LG'), 'OB');
+      expect(_game().opponentLabelOf('LG'), '두산전');
+      expect(_game().opponentLabelOf('OB'), 'LG전');
+      expect(_game().homeAwayPlaceOf('OB'), '홈 · 잠실');
+      expect(_game().homeAwayPlaceOf('LG'), '원정 · 잠실');
+      expect(_game(stadium: null).homeAwayPlaceOf('LG'), '원정');
+    });
+  });
 }

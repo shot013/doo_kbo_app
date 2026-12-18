@@ -28,9 +28,16 @@ import '../../../team/presentation/screens/team_detail_screen.dart';
 import '../providers/home_card_providers.dart';
 import '../providers/home_mode_providers.dart';
 import '../widgets/home_footer.dart';
+import '../widgets/home_section_title.dart';
+import '../widgets/opening_prep.dart';
 
 /// 비시즌 홈 (킥오프 1605672 3장, 예상도 02·03). 오늘 경기도, 지난 7일 안에
 /// 끝난 경기도 없을 때 HOME에 보인다.
+///
+/// 다음 시즌 해의 1월 1일부터 개막 전날까지 다음 시즌 일정이 있으면 개막 준비
+/// 구성(큰 카운트다운, 개막 일정 카드, 맨 아래 전력 보강 현황 한 줄)으로
+/// 보인다 (KAN-174, 킥오프 6651931 3장). 그 밖에는 지금 구성(띠, 전력 보강
+/// 현황 카드)이다.
 class OffseasonHome extends ConsumerWidget {
   const OffseasonHome({super.key});
 
@@ -38,6 +45,16 @@ class OffseasonHome extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final year = ref.watch(endedSeasonYearProvider);
     final today = isoDate(ref.watch(clockProvider)());
+    final nextYear = year + 1;
+    final newYear = isOpeningPrepSeason(today, nextYear);
+    final opener = newYear ? ref.watch(seasonOpenerProvider(nextYear)) : null;
+    final openerValue = opener?.value;
+    final prepOpener = openerValue != null && openerValue.isOpeningPrep(today)
+        ? openerValue
+        : null;
+    // 처음 불러오는 동안만 빈 틀로 자리를 잡는다. 일정이 없거나 실패하면 지금
+    // 구성으로 바뀐다 (03b-loading ①·④).
+    final loadingPrep = opener != null && opener.isLoading && !opener.hasValue;
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -46,7 +63,8 @@ class OffseasonHome extends ConsumerWidget {
         ref.invalidate(teamListProvider);
         ref.invalidate(seasonLeadersProvider(year));
         ref.invalidate(playerMovementsProvider);
-        ref.invalidate(seasonOpenerProvider(year + 1));
+        ref.invalidate(seasonOpenerProvider(nextYear));
+        ref.invalidate(teamOpeningGamesProvider);
       },
       child: ListView(
         padding: EdgeInsets.zero,
@@ -55,57 +73,29 @@ class OffseasonHome extends ConsumerWidget {
             '${monthDayLabel(today)} (${koreanWeekday(today)})',
             style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
           ),
-          _OpeningCountdown(seasonYear: year + 1, today: today),
-          const SizedBox(height: 16),
-          const _StoveLeagueCard(),
+          if (loadingPrep) ...[
+            const SizedBox(height: 10),
+            const OpeningPrepPlaceholder(),
+          ] else if (prepOpener != null) ...[
+            const SizedBox(height: 10),
+            OpeningCountdownCard(opener: prepOpener, today: today),
+            OpeningScheduleSection(opener: prepOpener),
+          ] else ...[
+            _OpeningCountdown(seasonYear: nextYear, today: today),
+            const SizedBox(height: 16),
+            const _StoveLeagueCard(),
+          ],
           _TeamReviewCard(year: year),
           const SizedBox(height: 28),
           _AttendanceCard(year: year),
           _LeadersCard(year: year),
           const SizedBox(height: 24),
+          if (prepOpener != null) ...[
+            const StoveLeagueLink(),
+            const SizedBox(height: 4),
+          ],
           const HomeFooter(),
           const BottomNavSpacer(),
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.title, {this.action, this.onAction});
-
-  final String title;
-  final String? action;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final action = this.action;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          if (action != null)
-            GestureDetector(
-              onTap: onAction,
-              child: Text(
-                action,
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 13,
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -220,7 +210,7 @@ class _TeamReviewCard extends ConsumerWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _SectionTitle('MY팀 $year 결산'),
+          HomeSectionTitle('MY팀 $year 결산'),
           _MyTeamReview(team: mine),
         ],
       );
@@ -228,7 +218,7 @@ class _TeamReviewCard extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SectionTitle('$year 시즌 결산'),
+        HomeSectionTitle('$year 시즌 결산'),
         _LeagueReview(year: year, teams: teams),
       ],
     );
@@ -483,7 +473,7 @@ class _AttendanceCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _SectionTitle('나의 직관 $year'),
+          HomeSectionTitle('나의 직관 $year'),
           if (last == null)
             _Card(
               child: Column(
@@ -592,7 +582,7 @@ class _LeadersCard extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SectionTitle('$year 시즌 1위', action: '기록 전체 보기', onAction: open),
+        HomeSectionTitle('$year 시즌 1위', action: '기록 전체 보기', onAction: open),
         GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,
@@ -792,7 +782,7 @@ class _StoveLeagueCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _SectionTitle(
+          HomeSectionTitle(
             '전력 보강 현황',
             action: team == null ? '최근 소식' : 'MY팀 바꾸기',
             onAction: team == null

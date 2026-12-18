@@ -68,6 +68,34 @@ class Game extends Equatable {
   /// 예정 시각의 한국 시간 `HH:MM`.
   String get startTimeLabel => _kstTime(scheduledAt);
 
+  /// 경기 시각이 정해졌는지. 서버는 시각이 없는 일정을 한국 시간 00:00으로
+  /// 저장하므로 그 값이면 시각 없음으로 본다 (KAN-174).
+  bool get hasStartTime {
+    final kst = scheduledAt.toUtc().add(const Duration(hours: 9));
+    return kst.hour != 0 || kst.minute != 0;
+  }
+
+  /// 일정 줄의 시각. 시각이 없으면 빈 문자열 (`미정` 같은 글자를 쓰지 않는다).
+  String get startTimeOrEmpty => hasStartTime ? startTimeLabel : '';
+
+  /// [teamCode]의 상대 팀 코드.
+  String opponentCodeOf(String teamCode) =>
+      homeTeamCode == teamCode ? awayTeamCode : homeTeamCode;
+
+  /// 개막 일정 카드의 상대 (KAN-174). 예: `두산전`.
+  String opponentLabelOf(String teamCode) =>
+      '${homeTeamCode == teamCode ? awayTeamVisibleName : homeTeamVisibleName}전';
+
+  /// 개막 일정 카드의 홈·원정과 구장 (KAN-174). 예: `홈 · 잠실`, 구장이 없으면
+  /// `원정`.
+  String homeAwayPlaceOf(String teamCode) {
+    final stadium = this.stadium ?? '';
+    return [
+      homeTeamCode == teamCode ? '홈' : '원정',
+      if (stadium.isNotEmpty) stadium,
+    ].join(' · ');
+  }
+
   /// 오늘 경기 카드 윗줄의 장소 (KAN-153). 경기 예정이면 `18:30 잠실`, 그 밖에는
   /// 구장만. 둘 다 없으면 빈 문자열.
   String get metaPlaceLabel {
