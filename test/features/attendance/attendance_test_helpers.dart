@@ -135,11 +135,18 @@ AttendanceGame attendanceGame(
 
 /// 직관 기능 화면을 띄우는 공통 설정.
 class AttendanceHarness {
-  AttendanceHarness({FakeGameDataSource? games, this.initialPrefs = const {}})
-    : games = games ?? FakeGameDataSource();
+  AttendanceHarness({
+    FakeGameDataSource? games,
+    this.initialPrefs = const {},
+    DateTime? now,
+  }) : games = games ?? FakeGameDataSource(),
+       now = now ?? testNow;
 
   final FakeGameDataSource games;
   final Map<String, Object> initialPrefs;
+
+  /// 테스트의 "지금". 기본은 [testNow].
+  final DateTime now;
   final analytics = FakeAttendanceAnalytics();
   late SharedPreferences prefs;
   late ProviderContainer container;
@@ -167,7 +174,7 @@ class AttendanceHarness {
           gameRemoteDataSourceProvider.overrideWithValue(games),
           sharedPreferencesProvider.overrideWithValue(prefs),
           attendanceAnalyticsProvider.overrideWithValue(analytics),
-          clockProvider.overrideWithValue(() => testNow),
+          clockProvider.overrideWithValue(() => now),
           attendanceIdGeneratorProvider.overrideWithValue(
             () => 'id-${++_nextId}',
           ),

@@ -216,4 +216,30 @@ void main() {
       expect(dataSource.getGamePreview('x'), throwsA(isA<ServerException>()));
     });
   });
+
+  group('GameRemoteDataSourceImpl.getTeamSeasonOpeningGames', () {
+    test('asks only the regular season of the given year (KAN-174)', () async {
+      final adapter = FakeHttpClientAdapter.success({'data': <Object>[]});
+      final dio = Dio(BaseOptions(baseUrl: 'http://test'))
+        ..httpClientAdapter = adapter;
+      final dataSource = GameRemoteDataSourceImpl(dio);
+
+      final games = await dataSource.getTeamSeasonOpeningGames(
+        teamCode: 'LG',
+        seasonYear: 2027,
+        limit: 5,
+      );
+
+      expect(games, isEmpty);
+      expect(adapter.lastRequest?.path, '/games');
+      expect(adapter.lastRequest?.queryParameters, {
+        'teamCode': 'LG',
+        'seasonYear': 2027,
+        'series': 'REGULAR',
+        'sortBy': 'scheduledAt',
+        'sortOrder': 'ASC',
+        'limit': 5,
+      });
+    });
+  });
 }

@@ -62,6 +62,50 @@ class SeasonOpener extends Equatable {
     return '$day 개막전 ${games.length}경기';
   }
 
+  /// 비시즌 홈을 개막 준비 구성으로 보일지 (KAN-174, 킥오프 6651931 3장).
+  /// [today](`YYYY-MM-DD`)가 개막 시즌 해의 1월 1일 이후이고 개막일이 지나지
+  /// 않았을 때.
+  bool isOpeningPrep(String today) =>
+      isOpeningPrepSeason(today, seasonYear) && dDayText(today) != null;
+
+  /// 큰 카운트다운의 윗글. 당일은 `2027 시즌 개막`.
+  String countdownTitle(String today) =>
+      daysUntil(today) == 0 ? '$seasonYear 시즌 개막' : '$seasonYear 시즌 개막까지';
+
+  /// 예: `03.20 (토)` (KAN-174 새 부품의 날짜 표기).
+  String get dateLabel => monthDayWithWeekday(date);
+
+  /// [game]이 개막일 경기인지 (MY팀 개막 일정의 `개막전` 배지).
+  bool isOpeningGame(Game game) => game.gameDate == date;
+
+  /// [favoriteTeamCode]의 개막일 경기. 없으면 null.
+  Game? gameOf(String? favoriteTeamCode) {
+    if (favoriteTeamCode == null) return null;
+    return games.where((g) => g.involves(favoriteTeamCode)).firstOrNull;
+  }
+
+  /// [favoriteTeamCode]가 나오지 않는 개막일 경기.
+  List<Game> otherGames(String? favoriteTeamCode) => favoriteTeamCode == null
+      ? games
+      : games.where((g) => !g.involves(favoriteTeamCode)).toList();
+
+  /// 큰 카운트다운 오른쪽 둘째 줄. MY팀 경기면 `LG vs 두산 · 잠실`(MY팀 먼저,
+  /// 구장이 없으면 팀만), 아니면 `개막전 5경기`.
+  String countdownCaption(String? favoriteTeamCode) {
+    final game = gameOf(favoriteTeamCode);
+    if (game == null) return '개막전 ${games.length}경기';
+    final mine = game.homeTeamCode == favoriteTeamCode;
+    final me = mine ? game.homeTeamVisibleName : game.awayTeamVisibleName;
+    final them = mine ? game.awayTeamVisibleName : game.homeTeamVisibleName;
+    final stadium = game.stadium ?? '';
+    return ['$me vs $them', if (stadium.isNotEmpty) stadium].join(' · ');
+  }
+
   @override
   List<Object?> get props => [seasonYear, date, games];
 }
+
+/// [today](`YYYY-MM-DD`)가 [seasonYear]의 1월 1일 이후인지. 개막 일정을
+/// 불러오기 전에도 개막 준비 구성의 빈 틀을 둘지 정할 때 쓴다 (KAN-174).
+bool isOpeningPrepSeason(String today, int seasonYear) =>
+    today.compareTo('$seasonYear-01-01') >= 0;
