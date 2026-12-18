@@ -90,15 +90,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/records',
                 name: 'records',
                 builder: (context, state) => const RecordSection(),
-                routes: [
-                  // 기록 질문은 하단 탭 없이 전체 화면으로 연다 (KAN-166).
-                  GoRoute(
-                    parentNavigatorKey: rootNavigatorKey,
-                    path: AskRecordScreen.routePath,
-                    name: AskRecordScreen.routeName,
-                    builder: (context, state) => const AskRecordScreen(),
-                  ),
-                ],
               ),
             ],
           ),
@@ -112,6 +103,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      // 기록 질문은 다섯 탭 공통 앱바의 버튼에서 하단 탭 없이 연다. 탭 밖에 두어
+      // 뒤로 가기가 들어온 탭으로 돌아간다 (KAN-171).
+      GoRoute(
+        path: AskRecordScreen.routePath,
+        name: AskRecordScreen.routeName,
+        builder: (context, state) => const AskRecordScreen(),
       ),
       GoRoute(
         path: ExampleScreen.routePath,
