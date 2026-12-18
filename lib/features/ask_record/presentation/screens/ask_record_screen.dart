@@ -22,8 +22,9 @@ class AskRecordScreen extends ConsumerStatefulWidget {
 
   static const routeName = 'askRecord';
 
-  /// 기록 탭(`/records`) 아래 `ask`. 하단 탭 없이 전체 화면으로 연다.
-  static const routePath = 'ask';
+  /// 하단 탭 밖의 최상위 경로. 다섯 탭 공통 앱바의 "AI 질문" 버튼으로 연다
+  /// (KAN-171). 화면 지표 이름이 [routeName]이라 이름은 2.5.0 그대로다.
+  static const routePath = '/ask-record';
 
   static const maxStartSuggestions = 5;
 
@@ -52,13 +53,8 @@ class _AskRecordScreenState extends ConsumerState<AskRecordScreen> {
     unawaited(_notifier.send(text, source: source));
   }
 
-  void _openRecords() {
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.goNamed('records');
-    }
-  }
+  /// 어느 탭에서 들어왔든 기록 탭을 연다 (KAN-171).
+  void _openRecords() => context.goNamed('records');
 
   /// 새 상태가 오면 질문이 화면 맨 위에 오도록 올린다(AI 안내는 위로 밀려남).
   void _scrollToQuestion() {
