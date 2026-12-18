@@ -174,6 +174,16 @@ void main() {
         findsOneWidget,
       );
       expect(AskRecordAppBarButton.semanticsLabel, 'AI 질문, 기록 질문 열기');
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel(AskRecordAppBarButton.semanticsLabel),
+        ),
+        matchesSemantics(
+          label: AskRecordAppBarButton.semanticsLabel,
+          isButton: true,
+          hasTapAction: true,
+        ),
+      );
       handle.dispose();
     });
 
