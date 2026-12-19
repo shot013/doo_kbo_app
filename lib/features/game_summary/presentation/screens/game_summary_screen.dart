@@ -181,8 +181,8 @@ class _GameChips extends ConsumerWidget {
 }
 
 /// 원정(왼쪽)·홈(오른쪽) 로고와 큰 점수, 그 아래 구장·결정 투수 줄. 기존 최근
-/// 경기 결과 데이터로 그려서 요약을 받지 못해도 보인다. 진 쪽 점수와 이름은
-/// 가늘게(리뷰 1차 반영 규칙).
+/// 경기 결과 데이터로 그려서 요약을 받지 못해도 보인다. 두 팀 점수는 같은
+/// 굵기로 쓰고(사용자 결정 2026-12-19), 진 쪽 이름만 가늘게 쓴다.
 class _Score extends StatelessWidget {
   const _Score({required this.game});
 
@@ -190,8 +190,6 @@ class _Score extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    FontWeight scoreWeight(String teamCode) =>
-        game.isLoser(teamCode) ? FontWeight.w500 : FontWeight.w900;
     return Column(
       children: [
         Padding(
@@ -207,12 +205,7 @@ class _Score extends StatelessWidget {
                 child: Text.rich(
                   TextSpan(
                     children: [
-                      TextSpan(
-                        text: '${game.awayScore}',
-                        style: TextStyle(
-                          fontWeight: scoreWeight(game.awayTeamCode),
-                        ),
-                      ),
+                      TextSpan(text: '${game.awayScore}'),
                       TextSpan(
                         text: ' : ',
                         style: TextStyle(
@@ -222,17 +215,16 @@ class _Score extends StatelessWidget {
                           ).onHero.withValues(alpha: 0.5),
                         ),
                       ),
-                      TextSpan(
-                        text: '${game.homeScore}',
-                        style: TextStyle(
-                          fontWeight: scoreWeight(game.homeTeamCode),
-                        ),
-                      ),
+                      TextSpan(text: '${game.homeScore}'),
                     ],
                   ),
                   textAlign: TextAlign.center,
                   textScaler: TextScaler.noScaling,
-                  style: const TextStyle(fontSize: 56, height: 1),
+                  style: const TextStyle(
+                    fontSize: 56,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
+                  ),
                 ),
               ),
               _ScoreTeam(

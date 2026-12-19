@@ -102,8 +102,8 @@ class GameResult extends Equatable {
     ].join(' · ');
   }
 
-  /// 진 팀인지. 비기면 둘 다 아니다. 경기 요약에서 진 쪽 점수와 이름을 가늘게
-  /// 쓴다 (KAN-179 리뷰 1차 반영 규칙).
+  /// 진 팀인지. 비기면 둘 다 아니다. 경기 요약에서 진 쪽 팀 이름을 가늘게
+  /// 쓴다 (KAN-179 리뷰 1차 반영 규칙, 점수는 두 팀 같은 굵기).
   bool isLoser(String teamCode) {
     final winner = winnerTeamCode;
     return winner != null && winner != teamCode;
