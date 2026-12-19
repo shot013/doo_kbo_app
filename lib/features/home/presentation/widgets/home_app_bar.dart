@@ -114,7 +114,7 @@ const _askLabel = 'AI 질문';
 const _pickLabel = 'MY팀 고르기';
 const _pillTextStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
 
-/// 보이는 모양은 높이 36 알약이지만 위아래로 앱바 높이 48 전체가 눌린다.
+/// 보이는 모양은 높이 36 알약이지만 위아래로 앱바 높이(56) 전체가 눌린다.
 /// 물결은 알약 안에서만 퍼진다.
 class _AppBarPill extends StatelessWidget {
   const _AppBarPill({

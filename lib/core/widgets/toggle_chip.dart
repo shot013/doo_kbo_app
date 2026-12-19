@@ -118,7 +118,7 @@ class SegmentedTabs extends StatelessWidget {
                             borderRadius: BorderRadius.circular(10),
                             boxShadow: const [
                               BoxShadow(
-                                color: Color(0x1A34328C),
+                                color: AppColors.segmentShadow,
                                 blurRadius: 6,
                                 offset: Offset(0, 2),
                               ),

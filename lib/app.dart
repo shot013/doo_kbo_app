@@ -19,6 +19,9 @@ class App extends ConsumerWidget {
       title: 'JIKGWAN',
       theme: AppTheme.light(myTeam),
       themeMode: ThemeMode.light,
+      // MY팀을 읽기 전 첫 프레임의 남보라가 팀 색으로 번지듯 바뀌어 보이지 않게
+      // 바로 바꾼다.
+      themeAnimationDuration: Duration.zero,
       routerConfig: router,
       builder: (context, child) => EntryNoticeGate(
         navigatorKey: rootNavigatorKey,

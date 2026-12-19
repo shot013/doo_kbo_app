@@ -9,3 +9,6 @@ String recentResultLabel(String code) => switch (code) {
 
 /// 이긴 경기만 강조색으로 보이고 패·무는 같은 회색으로 보인다.
 bool isWinResult(String code) => code == 'W';
+
+/// 진 경기. 승패 칸에서 테두리만 그린다.
+bool isLossResult(String code) => code == 'L';

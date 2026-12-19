@@ -25,7 +25,7 @@ class RecentFormBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final hero = HeroColors.of(context);
     final win = isWinResult(result);
-    final loss = result.toUpperCase() == 'L';
+    final loss = isLossResult(result);
     Color? background;
     Color foreground;
     Border? border;

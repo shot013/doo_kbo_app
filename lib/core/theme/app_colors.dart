@@ -56,6 +56,9 @@ abstract final class AppColors {
   /// 카드 그림자 (0 6 20, #34328C 8%).
   static const Color shadow = Color(0x1434328C);
 
+  /// 묶음 버튼의 고른 칸 그림자 (0 2 6, #34328C 10%).
+  static const Color segmentShadow = Color(0x1A34328C);
+
   /// 하단 탭 바 그림자 (0 -4 16, #34328C 6%).
   static const Color navShadow = Color(0x0F34328C);
 
