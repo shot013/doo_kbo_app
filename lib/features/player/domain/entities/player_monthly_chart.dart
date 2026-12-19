@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/utils/rate_label.dart';
 import 'player_monthly_stat.dart';
 
 /// 그래프 한 칸의 상태. 값이 없는 칸은 세 가지로 나눠 보인다(리뷰 1차 A).
@@ -59,6 +60,7 @@ class PlayerMonthlyChart extends Equatable {
     required this.seasonYear,
     required this.seasonValueText,
     required this.seasonPosition,
+    required this.ceiling,
     required this.points,
   });
 
@@ -131,6 +133,7 @@ class PlayerMonthlyChart extends Equatable {
       seasonYear: seasonYear,
       seasonValueText: seasonValue == null ? null : seasonValueText,
       seasonPosition: seasonValue == null ? null : positionOf(seasonValue),
+      ceiling: ceiling,
       points: points,
     );
   }
@@ -143,16 +146,29 @@ class PlayerMonthlyChart extends Equatable {
 
   /// 시즌 점선의 높이(0~1).
   final double? seasonPosition;
+
+  /// 값 띠의 위 끝 한도. 넘는 달은 맨 위에 세모로 붙인다.
+  final double ceiling;
+
   final List<MonthlyChartPoint> points;
 
   String get valueName => isPitching ? '평균자책' : '타율';
 
   String get title => '월별 $valueName';
 
-  String get seasonLabel => '$seasonYear 정규시즌';
+  /// 카드 제목 오른쪽 글자 (KAN-179 예상도 player-*). 시즌 연도는 위쪽 면에 있다.
+  String get headerNote => isPitching ? '낮을수록 좋아요 · 정규시즌' : '정규시즌';
 
-  String? get seasonLegend =>
-      seasonValueText == null ? null : '시즌 $valueName $seasonValueText';
+  /// 처음 열 때 골라 둘 칸 (A5): 값이 있는 가장 최근 달, 없으면 아직 오지 않은
+  /// 달 앞의 마지막 칸, 그것도 없으면 첫 칸.
+  int get initialSelection {
+    final withValue = points.lastIndexWhere((point) => point.hasValue);
+    if (withValue >= 0) return withValue;
+    final played = points.lastIndexWhere(
+      (point) => point.state != MonthlyChartState.upcoming,
+    );
+    return played >= 0 ? played : 0;
+  }
 
   /// [index]와 다음 칸을 잇는 선이 있는지. 값이 있는 이웃끼리만 잇는다.
   bool connectsToNext(int index) =>
@@ -167,20 +183,18 @@ class PlayerMonthlyChart extends Equatable {
     return weak(points[index]) || weak(points[index + 1]);
   }
 
-  /// 그래프 아래 줄 왼쪽. 예: `7월`, 값은 [selectedValue].
+  /// 고른 달 줄의 앞 글자(굵게). 예: `9~10월`.
   String selectedMonth(int index) => points[index].stat.label;
 
-  /// 그래프 아래 줄 왼쪽의 값. 값이 없는 칸은 null.
-  String? selectedValue(int index) {
-    final point = points[index];
-    return point.hasValue ? '$valueName ${point.stat.valueText}' : null;
-  }
-
-  /// 그래프 아래 줄 오른쪽. 예: `23경기 · 87타수 31안타`, `출전 기록이 없어요`.
+  /// 고른 달 줄의 숫자. 예: `80타수 23안타`, `4이닝 2자책 · 이닝 적음`,
+  /// 값이 없는 달은 `출전 기록이 없어요`처럼 그 상태.
   String selectedDetail(int index) {
     final point = points[index];
     return switch (point.state) {
-      MonthlyChartState.value => point.stat.detail,
+      MonthlyChartState.value =>
+        point.hollow
+            ? '${point.stat.shortBasis} · $_sampleName 적음'
+            : point.stat.shortBasis,
       MonthlyChartState.upcoming => '아직 경기 전이에요',
       MonthlyChartState.noGames => '출전 기록이 없어요',
       MonthlyChartState.noRecord =>
@@ -205,33 +219,25 @@ class PlayerMonthlyChart extends Equatable {
 
   String get _sampleShort => isPitching ? '이닝이' : '타수가';
 
-  bool get _hasHollowPoint =>
-      points.any((point) => point.hollow && !point.overflow);
+  String get _sampleName => isPitching ? '이닝' : '타수';
 
-  bool get _hasOverflowPoint =>
-      points.any((point) => point.overflow && !point.stat.lowSample);
+  /// 위 끝 한도 글자. 예: `.500`, `9.00`.
+  String get _ceilingText => isPitching
+      ? ceiling.toStringAsFixed(2)
+      : ceiling.toStringAsFixed(3).replaceFirst(RegExp(r'^0'), '');
 
-  bool get _hasHollowOverflowPoint =>
-      points.any((point) => point.overflow && point.stat.lowSample);
-
-  /// 카드 맨 아래 안내. 그래프에 나온 모양만 설명한다.
-  List<MonthlyChartNote> get notes => [
-    if (_hasHollowOverflowPoint)
-      MonthlyChartNote(
-        MonthlyChartNoteShape.hollowTriangle,
-        '빈 세모는 ${isPitching ? '이닝이' : '타수가'} 적어 값이 크게 나온 달이에요. '
-        '그래프 맨 위에 붙여 그렸어요.',
+  /// 카드 맨 아래 범례 (A5). 시즌 점선은 시즌 값이 있을 때, 빈 점·세모는 그래프에
+  /// 그런 달이 있을 때만. 예: `시즌 .312`, `타수 적은 달`, `.500 넘는 달`.
+  List<MonthlyChartLegend> get legend => [
+    if (seasonValueText case final season?)
+      MonthlyChartLegend(
+        MonthlyChartLegendMark.seasonLine,
+        '시즌 ${isPitching ? season : trimLeadingZero(season)}',
       ),
-    if (_hasOverflowPoint)
-      const MonthlyChartNote(
-        MonthlyChartNoteShape.triangle,
-        '세모는 값이 커서 그래프 맨 위에 붙여 그린 달이에요.',
-      ),
-    if (_hasHollowPoint)
-      MonthlyChartNote(
-        MonthlyChartNoteShape.hollowDot,
-        '빈 점은 $_sampleShort 적은 달이에요. 참고만 해 주세요.',
-      ),
+    if (points.any((point) => point.hollow))
+      MonthlyChartLegend(MonthlyChartLegendMark.hollowDot, '$_sampleName 적은 달'),
+    if (points.any((point) => point.overflow))
+      MonthlyChartLegend(MonthlyChartLegendMark.triangle, '$_ceilingText 넘는 달'),
   ];
 
   @override
@@ -240,20 +246,21 @@ class PlayerMonthlyChart extends Equatable {
     seasonYear,
     seasonValueText,
     seasonPosition,
+    ceiling,
     points,
   ];
 }
 
-enum MonthlyChartNoteShape { hollowDot, triangle, hollowTriangle }
+enum MonthlyChartLegendMark { seasonLine, hollowDot, triangle }
 
-class MonthlyChartNote extends Equatable {
-  const MonthlyChartNote(this.shape, this.text);
+class MonthlyChartLegend extends Equatable {
+  const MonthlyChartLegend(this.mark, this.text);
 
-  final MonthlyChartNoteShape shape;
+  final MonthlyChartLegendMark mark;
   final String text;
 
   @override
-  List<Object?> get props => [shape, text];
+  List<Object?> get props => [mark, text];
 }
 
 MonthlyChartState _stateOf(

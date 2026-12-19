@@ -2,246 +2,150 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/hero_colors.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/player_monthly_chart.dart';
 
-/// 선수 상세 월별 타율·평균자책 그래프(KAN-177). 치수와 문구는 확정 예상도
-/// `player-monthly-chart-workflow/design/04-spec.png`를 따른다. 차트 라이브러리 없이 직접 그린다.
-class MonthlyStatSection extends StatelessWidget {
+/// 선수 상세 월별 타율·평균자책 그래프 카드 (KAN-177, KAN-179 예상도 full/07).
+/// 흰 카드 안에 제목, 그래프, 고른 달 줄, 범례. 처음 열면 가장 최근 달이 골라져
+/// 있고(A5) 다른 달을 누르면 그 달로 바뀐다. 색은 그 팀 색(HeroColors).
+/// 차트 라이브러리 없이 직접 그린다.
+class MonthlyStatSection extends StatefulWidget {
   const MonthlyStatSection({required this.chart, super.key});
 
   final PlayerMonthlyChart chart;
 
   @override
+  State<MonthlyStatSection> createState() => _MonthlyStatSectionState();
+}
+
+/// 고른 달 하나만 기억하는 화면 안 상태라 Riverpod에 올리지 않는다(KAN-177).
+class _MonthlyStatSectionState extends State<MonthlyStatSection> {
+  late int _selected = widget.chart.initialSelection;
+
+  @override
+  void didUpdateWidget(MonthlyStatSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.chart != widget.chart) {
+      _selected = widget.chart.initialSelection;
+    }
+  }
+
+  void _select(int index) => setState(() => _selected = index);
+
+  @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.end,
-          children: [
-            Text(
-              chart.title,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
+    final chart = widget.chart;
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 글자를 크게 하면 설명이 제목 아래 줄로 내려간다.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: 8,
+            runSpacing: 2,
+            children: [
+              Text(
+                chart.title,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 1),
-              child: Text(
-                chart.seasonLabel,
+              Text(
+                chart.headerNote,
                 style: const TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 12,
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        _MonthlyChartCard(chart: chart),
-      ],
-    );
-  }
-}
-
-class _MonthlyChartCard extends StatefulWidget {
-  const _MonthlyChartCard({required this.chart});
-
-  final PlayerMonthlyChart chart;
-
-  @override
-  State<_MonthlyChartCard> createState() => _MonthlyChartCardState();
-}
-
-/// 누른 달 하나만 기억하는 화면 안 상태라 Riverpod에 올리지 않는다.
-class _MonthlyChartCardState extends State<_MonthlyChartCard> {
-  int? _selected;
-
-  void _toggle(int index) =>
-      setState(() => _selected = _selected == index ? null : index);
-
-  @override
-  Widget build(BuildContext context) {
-    final chart = widget.chart;
-    final legend = chart.seasonLegend;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (legend != null || chart.isPitching) ...[
+            ],
+          ),
+          const SizedBox(height: 14),
+          _ChartArea(chart: chart, selected: _selected, onTap: _select),
+          const SizedBox(height: 10),
+          _SelectedMonthBar(chart: chart, selected: _selected),
+          if (chart.legend.isNotEmpty) ...[
+            const SizedBox(height: 10),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
+                spacing: 14,
                 runSpacing: 4,
                 children: [
-                  if (legend != null) _SeasonLegend(text: legend),
-                  if (chart.isPitching) const _LowerIsBetter(),
+                  for (final item in chart.legend) _LegendItem(item: item),
                 ],
               ),
             ),
-            const SizedBox(height: 6),
           ],
-          _ChartArea(chart: chart, selected: _selected, onTap: _toggle),
-          const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: _SelectedMonthBar(chart: chart, selected: _selected),
-          ),
-          for (final note in chart.notes)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
-              child: _NoteRow(note: note),
-            ),
         ],
       ),
     );
   }
 }
 
-class _SeasonLegend extends StatelessWidget {
-  const _SeasonLegend({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        CustomPaint(size: const Size(20, 8), painter: _LegendDashPainter()),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(
-            text,
-            style: const TextStyle(
-              color: AppColors.textMuted,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _LowerIsBetter extends StatelessWidget {
-  const _LowerIsBetter();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.arrow_downward, size: 14, color: AppColors.textPrimary),
-        SizedBox(width: 2),
-        Text(
-          '낮을수록 좋아요',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
+/// `9~10월  80타수 23안타` 줄. 옅은 팀 색 바탕.
 class _SelectedMonthBar extends StatelessWidget {
   const _SelectedMonthBar({required this.chart, required this.selected});
 
   final PlayerMonthlyChart chart;
-  final int? selected;
+  final int selected;
 
   @override
   Widget build(BuildContext context) {
-    final index = selected;
-    const strong = TextStyle(
-      color: AppColors.textPrimary,
-      fontSize: 13,
-      fontWeight: FontWeight.w700,
-    );
-    const muted = TextStyle(color: AppColors.textMuted, fontSize: 12);
+    final hero = HeroColors.of(context);
     return Container(
-      constraints: const BoxConstraints(minHeight: 40),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      constraints: const BoxConstraints(minHeight: 36),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       alignment: Alignment.centerLeft,
       decoration: BoxDecoration(
-        color: AppColors.surfaceHigh,
-        borderRadius: BorderRadius.circular(10),
+        color: hero.soft,
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: index == null
-          ? const Row(
-              children: [
-                Icon(
-                  Icons.touch_app_outlined,
-                  size: 14,
-                  color: AppColors.textMuted,
-                ),
-                SizedBox(width: 6),
-                Expanded(child: Text('점을 누르면 그 달의 기록을 볼 수 있어요', style: muted)),
-              ],
-            )
-          : SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                runSpacing: 2,
-                children: [
-                  Text.rich(
-                    TextSpan(
-                      text: chart.selectedMonth(index),
-                      children: [
-                        if (chart.selectedValue(index) case final value?)
-                          TextSpan(text: '  $value'),
-                      ],
-                    ),
-                    style: strong,
-                  ),
-                  Text(chart.selectedDetail(index), style: muted),
-                ],
-              ),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: chart.selectedMonth(selected),
+              style: const TextStyle(fontWeight: FontWeight.w800),
             ),
+            TextSpan(text: '  ${chart.selectedDetail(selected)}'),
+          ],
+        ),
+        style: TextStyle(color: hero.onSoft, fontSize: 13),
+      ),
     );
   }
 }
 
-class _NoteRow extends StatelessWidget {
-  const _NoteRow({required this.note});
+class _LegendItem extends StatelessWidget {
+  const _LegendItem({required this.item});
 
-  final MonthlyChartNote note;
+  final MonthlyChartLegend item;
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 3),
-          child: CustomPaint(
-            size: const Size(10, 10),
-            painter: _NoteShapePainter(note.shape),
+        CustomPaint(
+          size: Size(
+            item.mark == MonthlyChartLegendMark.seasonLine ? 16 : 11,
+            11,
+          ),
+          painter: _LegendMarkPainter(
+            item.mark,
+            accent: HeroColors.of(context).accent,
           ),
         ),
         const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            note.text,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-          ),
+        Text(
+          item.text,
+          style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
         ),
       ],
     );
@@ -257,7 +161,7 @@ class _ChartArea extends StatelessWidget {
   });
 
   final PlayerMonthlyChart chart;
-  final int? selected;
+  final int selected;
   final ValueChanged<int> onTap;
 
   @override
@@ -279,6 +183,8 @@ class _ChartArea extends StatelessWidget {
                   selected: selected,
                   metrics: metrics,
                   textScaler: scaler,
+                  accent: HeroColors.of(context).accent,
+                  soft: HeroColors.of(context).soft,
                 ),
               ),
             ),
@@ -338,14 +244,18 @@ class _MonthlyChartPainter extends CustomPainter {
     required this.selected,
     required this.metrics,
     required this.textScaler,
+    required this.accent,
+    required this.soft,
   });
 
   final PlayerMonthlyChart chart;
-  final int? selected;
+  final int selected;
   final _ChartMetrics metrics;
   final TextScaler textScaler;
+  final Color accent;
+  final Color soft;
 
-  static const _dotRadius = 6.0;
+  static const _dotRadius = 5.0;
   static const _hollowRadius = 4.5;
   static const _triangleWidth = 12.0;
 
@@ -355,10 +265,18 @@ class _MonthlyChartPainter extends CustomPainter {
     final columnWidth = size.width / points.length;
     double xOf(int index) => columnWidth * (index + 0.5);
 
-    _paintSeasonLine(canvas, size);
+    // 고른 달 칸: 옅은 팀 색 둥근 띠(달 이름 위까지).
+    final band = Rect.fromCenter(
+      center: Offset(xOf(selected), metrics.chartHeight / 2),
+      width: (columnWidth - 4).clamp(0.0, 44.0),
+      height: metrics.chartHeight,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(band, const Radius.circular(12)),
+      Paint()..color = soft,
+    );
 
-    final index = selected;
-    if (index != null) _paintSelectedRule(canvas, xOf(index), index);
+    _paintSeasonLine(canvas, size);
 
     for (var i = 0; i + 1 < points.length; i++) {
       if (!chart.connectsToNext(i)) continue;
@@ -371,8 +289,8 @@ class _MonthlyChartPainter extends CustomPainter {
           from,
           to,
           Paint()
-            ..color = AppColors.accent
-            ..strokeWidth = 2
+            ..color = accent
+            ..strokeWidth = 2.5
             ..strokeCap = StrokeCap.round,
         );
       }
@@ -383,7 +301,7 @@ class _MonthlyChartPainter extends CustomPainter {
       final x = xOf(i);
       if (point.hasValue) {
         _paintMark(canvas, Offset(x, _yOf(point)), point, selected == i);
-        _paintValue(canvas, size, x, point);
+        _paintValue(canvas, size, x, point, selected == i);
       } else if (point.state != MonthlyChartState.upcoming) {
         _paintText(
           canvas,
@@ -403,8 +321,8 @@ class _MonthlyChartPainter extends CustomPainter {
     if (position == null) return;
     final y = metrics.yOf(position);
     final paint = Paint()
-      ..color = AppColors.textMuted
-      ..strokeWidth = 1;
+      ..color = AppColors.textFaint
+      ..strokeWidth = 1.5;
     for (var x = 4.0; x < size.width - 4; x += 8) {
       canvas.drawLine(
         Offset(x, y),
@@ -414,31 +332,10 @@ class _MonthlyChartPainter extends CustomPainter {
     }
   }
 
-  /// 누른 달의 세로 줄. 점(또는 값 글자)에서 달 이름 위까지만 긋는다.
-  void _paintSelectedRule(Canvas canvas, double x, int index) {
-    final point = chart.points[index];
-    double top;
-    if (point.hasValue) {
-      top = _yOf(point) + _dotRadius + 3;
-      if (!point.labelAbove) top += metrics.labelHeight + 2;
-    } else {
-      top = metrics.bandBottom - 6;
-    }
-    final bottom = metrics.chartHeight;
-    if (bottom <= top) return;
-    canvas.drawLine(
-      Offset(x, top),
-      Offset(x, bottom),
-      Paint()
-        ..color = AppColors.border
-        ..strokeWidth = 1,
-    );
-  }
-
   void _paintDotted(Canvas canvas, Offset from, Offset to) {
     final paint = Paint()
-      ..color = AppColors.accent.withValues(alpha: 0.75)
-      ..strokeWidth = 2
+      ..color = accent.withValues(alpha: 0.75)
+      ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round;
     final delta = to - from;
     final length = delta.distance;
@@ -457,13 +354,10 @@ class _MonthlyChartPainter extends CustomPainter {
     MonthlyChartPoint point,
     bool isSelected,
   ) {
-    if (isSelected) {
-      canvas.drawCircle(center, 12, Paint()..color = AppColors.accentSoft);
-    }
-    final fill = Paint()..color = AppColors.accent;
+    final fill = Paint()..color = accent;
     final surface = Paint()..color = AppColors.surface;
     final ring = Paint()
-      ..color = AppColors.accent
+      ..color = accent
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
 
@@ -492,10 +386,10 @@ class _MonthlyChartPainter extends CustomPainter {
       return;
     }
 
-    final radius = isSelected ? 7.0 : _dotRadius;
+    final radius = isSelected ? 6.5 : _dotRadius;
     canvas
       ..drawCircle(center, radius + 2, surface)
-      ..drawCircle(center, radius, fill);
+      ..drawCircle(center, radius + 1.25, fill);
   }
 
   void _paintValue(
@@ -503,13 +397,14 @@ class _MonthlyChartPainter extends CustomPainter {
     Size size,
     double x,
     MonthlyChartPoint point,
+    bool isSelected,
   ) {
-    final text = point.stat.valueText;
+    final text = point.stat.valueLabel;
     if (text == null) return;
     final style = TextStyle(
       color: point.hollow ? AppColors.textMuted : AppColors.textPrimary,
       fontSize: 12,
-      fontWeight: FontWeight.w600,
+      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     final painter = _layout(text, style);
@@ -528,7 +423,7 @@ class _MonthlyChartPainter extends CustomPainter {
         foreground: Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3
-          ..color = AppColors.surface,
+          ..color = isSelected ? soft : AppColors.surface,
       ),
     ).paint(canvas, Offset(left, top));
     painter.paint(canvas, Offset(left, top));
@@ -592,57 +487,52 @@ class _MonthlyChartPainter extends CustomPainter {
   bool shouldRepaint(_MonthlyChartPainter oldDelegate) =>
       oldDelegate.chart != chart ||
       oldDelegate.selected != selected ||
-      oldDelegate.metrics.textScale != metrics.textScale;
+      oldDelegate.metrics.textScale != metrics.textScale ||
+      oldDelegate.accent != accent ||
+      oldDelegate.soft != soft;
 }
 
-class _LegendDashPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.textMuted
-      ..strokeWidth = 1;
-    final y = size.height / 2;
-    for (var x = 0.0; x < size.width; x += 8) {
-      canvas.drawLine(Offset(x, y), Offset(x + 4, y), paint);
-    }
-  }
+class _LegendMarkPainter extends CustomPainter {
+  _LegendMarkPainter(this.mark, {required this.accent});
 
-  @override
-  bool shouldRepaint(_LegendDashPainter oldDelegate) => false;
-}
-
-class _NoteShapePainter extends CustomPainter {
-  _NoteShapePainter(this.shape);
-
-  final MonthlyChartNoteShape shape;
+  final MonthlyChartLegendMark mark;
+  final Color accent;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final ring = Paint()
-      ..color = AppColors.accent
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
     final center = size.center(Offset.zero);
-    switch (shape) {
-      case MonthlyChartNoteShape.hollowDot:
-        canvas.drawCircle(center, 3.5, ring);
-      case MonthlyChartNoteShape.triangle:
-      case MonthlyChartNoteShape.hollowTriangle:
+    switch (mark) {
+      case MonthlyChartLegendMark.seasonLine:
+        final paint = Paint()
+          ..color = AppColors.textFaint
+          ..strokeWidth = 1.5;
+        for (var x = 0.0; x < size.width; x += 8) {
+          canvas.drawLine(
+            Offset(x, center.dy),
+            Offset((x + 4).clamp(0, size.width), center.dy),
+            paint,
+          );
+        }
+      case MonthlyChartLegendMark.hollowDot:
+        canvas.drawCircle(
+          center,
+          4,
+          Paint()
+            ..color = accent
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2,
+        );
+      case MonthlyChartLegendMark.triangle:
         final path = Path()
           ..moveTo(center.dx, 1)
           ..lineTo(size.width - 1, size.height - 1)
           ..lineTo(1, size.height - 1)
           ..close();
-        canvas.drawPath(
-          path,
-          shape == MonthlyChartNoteShape.triangle
-              ? (Paint()..color = AppColors.accent)
-              : ring,
-        );
+        canvas.drawPath(path, Paint()..color = accent);
     }
   }
 
   @override
-  bool shouldRepaint(_NoteShapePainter oldDelegate) =>
-      oldDelegate.shape != shape;
+  bool shouldRepaint(_LegendMarkPainter oldDelegate) =>
+      oldDelegate.mark != mark || oldDelegate.accent != accent;
 }

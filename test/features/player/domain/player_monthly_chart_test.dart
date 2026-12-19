@@ -56,7 +56,7 @@ void main() {
     );
   });
 
-  test('제목, 시즌, 맨 위 줄 문구', () {
+  test('제목, 제목 옆 글자, 시즌 범례', () {
     final chart = PlayerMonthlyChart.build(
       stats: _pitching(List.filled(6, (5, 84, 10))),
       isPitching: true,
@@ -65,8 +65,62 @@ void main() {
       now: _afterSeason,
     )!;
     expect(chart.title, '월별 평균자책');
-    expect(chart.seasonLabel, '2026 정규시즌');
-    expect(chart.seasonLegend, '시즌 평균자책 3.42');
+    expect(chart.headerNote, '낮을수록 좋아요 · 정규시즌');
+    expect(chart.legend, const [
+      MonthlyChartLegend(MonthlyChartLegendMark.seasonLine, '시즌 3.42'),
+    ]);
+  });
+
+  test('타자는 제목 옆에 정규시즌만, 시즌 타율은 앞 0을 뗀다', () {
+    final chart = PlayerMonthlyChart.build(
+      stats: _batting(List.filled(6, (20, 80, 24))),
+      isPitching: false,
+      seasonYear: 2026,
+      seasonValueText: '0.312',
+      now: _afterSeason,
+    )!;
+    expect(chart.headerNote, '정규시즌');
+    expect(chart.legend.map((item) => item.text), ['시즌 .312']);
+  });
+
+  test('처음에는 값이 있는 가장 최근 달이 골라져 있고 그 달 숫자가 보인다 (A5)', () {
+    final chart = PlayerMonthlyChart.build(
+      stats: _batting([
+        (20, 80, 24),
+        (22, 84, 21),
+        (23, 87, 31),
+        (0, 0, 0),
+        (0, 0, 0),
+        (0, 0, 0),
+      ]),
+      isPitching: false,
+      seasonYear: 2026,
+      seasonValueText: '0.290',
+      // 한국 시간 7월 15일. 7월은 출전 없음, 8월부터는 아직 오지 않은 달.
+      now: DateTime.utc(2026, 7, 15),
+    )!;
+    expect(chart.initialSelection, 2);
+    expect(chart.selectedMonth(2), '6월');
+    expect(chart.selectedDetail(2), '87타수 31안타');
+  });
+
+  test('값이 있는 달이 없으면 아직 오지 않은 달 앞의 마지막 칸을 고른다', () {
+    final chart = PlayerMonthlyChart.build(
+      stats: _batting([
+        (0, 0, 0),
+        (3, 0, 0),
+        (0, 0, 0),
+        (0, 0, 0),
+        (0, 0, 0),
+        (0, 0, 0),
+      ]),
+      isPitching: false,
+      seasonYear: 2026,
+      seasonValueText: '-',
+      now: DateTime.utc(2026, 5, 20),
+    )!;
+    expect(chart.initialSelection, 1);
+    expect(chart.selectedDetail(1), '3경기 · 타수 없음');
   });
 
   test('시즌 값이 "-"면 점선과 시즌 값을 그리지 않는다', () {
@@ -77,7 +131,7 @@ void main() {
       seasonValueText: '-',
       now: _afterSeason,
     )!;
-    expect(chart.seasonLegend, isNull);
+    expect(chart.legend, isEmpty);
     expect(chart.seasonPosition, isNull);
   });
 
@@ -108,7 +162,6 @@ void main() {
     expect(chart.selectedDetail(1), '출전 기록이 없어요');
     expect(chart.selectedDetail(2), '6경기 · 타수 없음');
     expect(chart.selectedDetail(3), '아직 경기 전이에요');
-    expect(chart.selectedValue(2), isNull);
     expect(chart.semanticsLabel(2), '6월, 6경기, 타수 없음');
     expect(chart.semanticsLabel(3), '7월, 아직 경기 전');
   });
@@ -157,9 +210,12 @@ void main() {
     expect(chart.connectsToNext(3), isFalse);
     expect(chart.connectsToNext(4), isTrue);
     expect(chart.dottedToNext(4), isFalse);
-    expect(chart.notes.map((note) => note.text), [
-      '빈 점은 타수가 적은 달이에요. 참고만 해 주세요.',
+    expect(chart.selectedDetail(0), '15타수 6안타 · 타수 적음');
+    expect(chart.legend.map((item) => item.mark), [
+      MonthlyChartLegendMark.seasonLine,
+      MonthlyChartLegendMark.hollowDot,
     ]);
+    expect(chart.legend[1].text, '타수 적은 달');
     expect(chart.semanticsLabel(0), '3~4월, 타율 0.400, 15타수 6안타, 타수가 적은 달');
   });
 
@@ -227,15 +283,17 @@ void main() {
     expect(chart.dottedToNext(1), isTrue);
     expect(chart.dottedToNext(2), isTrue);
     expect(chart.dottedToNext(3), isFalse);
-    expect(chart.notes.map((note) => note.shape), [
-      MonthlyChartNoteShape.hollowTriangle,
+    expect(chart.legend.map((item) => item.text), [
+      '시즌 4.15',
+      '이닝 적은 달',
+      '9.00 넘는 달',
     ]);
-    expect(chart.selectedValue(2), '평균자책 27.00');
-    expect(chart.selectedDetail(2), '4경기 · 1²⁄₃이닝 · 5자책');
+    expect(june.stat.valueLabel, '27.00');
+    expect(chart.selectedDetail(2), '1²⁄₃이닝 5자책 · 이닝 적음');
     expect(chart.semanticsLabel(3), '7월, 평균자책 1.59, 28과 3분의 1이닝 5자책');
   });
 
-  test('표본이 충분한데 값이 튀면 꽉 찬 세모와 안내', () {
+  test('표본이 충분한데 값이 튀면 넘는 달 범례만 붙는다', () {
     final chart = PlayerMonthlyChart.build(
       stats: _pitching([
         (5, 85, 11),
@@ -252,7 +310,11 @@ void main() {
     )!;
     expect(chart.points[1].overflow, isTrue);
     expect(chart.points[1].hollow, isFalse);
-    expect(chart.notes.single.shape, MonthlyChartNoteShape.triangle);
+    expect(chart.legend.map((item) => item.mark), [
+      MonthlyChartLegendMark.seasonLine,
+      MonthlyChartLegendMark.triangle,
+    ]);
+    expect(chart.selectedDetail(1), '20이닝 30자책');
   });
 
   test('값 글자는 양옆 평균보다 크거나 같으면 위, 작으면 아래, 혼자면 위', () {
