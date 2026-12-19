@@ -111,7 +111,7 @@ void main() {
       overrides: _summaryOverrides,
     );
 
-    expect(find.text('2026-11-25 (수) · 1경기'), findsOneWidget);
+    expect(find.text('11.25 (수)'), findsOneWidget);
     expect(find.text('KIA'), findsWidgets);
   });
 

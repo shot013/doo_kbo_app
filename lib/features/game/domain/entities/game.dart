@@ -162,6 +162,14 @@ class Game extends Equatable {
     return '${_kstTime(updatedAt)} 기준';
   }
 
+  /// 경기 프리뷰 위쪽 면의 시각 위 줄 (KAN-179 예상도 full/04). 예:
+  /// `04.18 (토) · 잠실`, 구장이 없으면 날짜만.
+  String get previewHeadLabel {
+    final stadium = this.stadium;
+    final date = monthDayWithWeekday(gameDate);
+    return stadium == null || stadium.isEmpty ? date : '$date · $stadium';
+  }
+
   /// 다음 경기 줄 (KAN-153 B3). 예: `04.21 (화) 18:30 · 문학 SSG전` (KAN-179 예상도).
   /// [teamCode]의 상대 팀을 적는다. 구장이 없으면 뺀다.
   String nextGameLabel(String teamCode) {
