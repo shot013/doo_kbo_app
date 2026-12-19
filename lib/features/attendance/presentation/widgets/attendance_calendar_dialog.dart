@@ -96,7 +96,7 @@ class _AttendanceCalendarDialogState extends State<AttendanceCalendarDialog> {
                     Icons.chevron_right,
                     color: _canGoNext
                         ? AppColors.textPrimary
-                        : AppColors.border,
+                        : AppColors.textFaint,
                   ),
                 ),
               ],

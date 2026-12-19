@@ -71,6 +71,20 @@ flowchart TD
 
 기능마다 `presentation`(화면), `domain`(앱이 다루는 데이터와 규칙), `data`(서버·휴대폰 저장소와 주고받기) 세 층으로 나눕니다. `domain`은 다른 층을 모르는 순수 코드입니다. 기능 폴더: home, game, game_summary, standing, record, team, player, player_movement(전력 보강 현황), favorite_team, attendance, usage_metrics, entry_notice(진입 차단 공지), ask_record(기록 질문), main(탭 셸), example(새 기능 템플릿).
 
+### 화면 색과 공통 부품 (3.0.0부터)
+
+```mermaid
+flowchart LR
+  pick[MY팀 고르기<br/>휴대폰 저장] --> app[App<br/>AppTheme.light 팀 코드]
+  app --> hero[HeroColors<br/>위쪽 면·강조색]
+  hero --> screens[탭 화면, 기록 질문,<br/>전력 보강, 팝업·시트]
+  team[팀 상세·선수 상세·<br/>전력 보강에서 고른 구단] --> tt[TeamTheme<br/>그 팀 색으로 덮음]
+  tt --> hero
+  widgets[core/widgets<br/>HeroPanel, AppCard, ToggleChip,<br/>SegmentedTabs, 상태 카드] --> screens
+```
+
+바탕·카드·글자 색은 고정이고(`AppColors`), 화면 위쪽 면과 강조색만 MY팀 색으로 바뀝니다. MY팀이 없으면 남보라입니다. 팀 하나를 다루는 화면은 `TeamTheme`으로 그 팀 색을 씁니다. 화면들은 `core/widgets`의 공통 부품(위쪽 면, 흰 카드, 칩, 묶음 버튼, 불러오는 중·오류·빈 상태 카드)을 조합해 만듭니다. 색 값과 글자 크기는 `docs/DESIGN_TOKENS.md`에 있습니다.
+
 ## 4. 데이터 조회 흐름
 
 ```mermaid
@@ -126,7 +140,7 @@ sequenceDiagram
   alt 3초 안에 공지가 옴
     API-->>A: notice (점검 / 강제 업데이트 / 그 외)
     A->>P: 닫을 수 없는 팝업 (바깥 터치·뒤로 가기 막음)
-    P->>P: 확인 → 강제 업데이트면 Play 스토어를 열고 → 앱 종료
+    P->>P: 확인(강제 업데이트는 업데이트) → 강제 업데이트면 Play 스토어를 열고 → 앱 종료
   else 공지 없음
     API-->>A: notice: null → 떠 있던 팝업이면 닫음
   else 3초 초과, 오류, 오프라인

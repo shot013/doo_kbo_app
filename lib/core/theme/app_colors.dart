@@ -18,7 +18,6 @@ abstract final class AppColors {
 
   /// 구분선, 칩 테두리.
   static const Color line = Color(0xFFE6E6F0);
-  static const Color border = line;
 
   /// 불러오는 중 자리 표시.
   static const Color skeleton = Color(0xFFE6E6F0);
@@ -74,15 +73,6 @@ abstract final class AppColors {
   static const Color accentSoft = Color(0xFFE9E8FF);
   static const Color onAccentSoft = Color(0xFF3A36B8);
   static const Color onAccent = Color(0xFFFFFFFF);
-
-  // ── 이전 이름 (화면 개편이 끝나면 지운다) ───────────────────
-  static const Color retain = amber;
-  static const Color retainSoft = amberSoft;
-  static const Color info = blue;
-  static const Color infoSoft = blueSoft;
-  static const Color mutedSoft = graySoft;
-  static const Color textMutedOnTint = gray;
-  static const Color chartOpponent = textFaint;
 
   // ── 10개 구단 (Material Color Utilities로 계산, KT는 검정) ──
   /// 위쪽 면 색.

@@ -26,7 +26,7 @@
 | `surface` | `#FFFFFF` | 카드, 시트, 팝업, 아래 탭 바 |
 | `surfaceHigh` | `#ECECF3` | 카드 안 회색 칸, 보조 버튼 |
 | `track` | `#E8E8F3` | 묶음 버튼 바탕 |
-| `line` (`border`) | `#E6E6F0` | 구분선, 칩 테두리 |
+| `line` | `#E6E6F0` | 구분선, 칩 테두리 |
 | `skeleton` | `#E6E6F0` | 불러오는 중 자리 |
 | `textPrimary` | `#1B1B23` | 기본 글자 |
 | `textMuted` | `#6E6E86` | 보조 글자, 진 팀 점수 |
@@ -44,7 +44,7 @@
 | `brand` | `#FFC94A` | 앱 로고 "직관." 점 (흰 글자 위쪽 면에서만) |
 | `heroDefault` / `accent` / `accentSoft` / `onAccentSoft` | `#5B57E8` / `#413BCF` / `#E9E8FF` / `#3A36B8` | MY팀이 없을 때 위쪽 면·강조·옅은 강조 |
 
-`retain`, `info`, `mutedSoft`, `textMutedOnTint`, `chartOpponent`는 개편 중에만 남겨 둔 이전 이름입니다.
+개편 중에 남겨 두었던 이전 이름(`retain`, `info`, `mutedSoft`, `textMutedOnTint`, `chartOpponent`, `border`)은 3.0.0에서 지웠습니다.
 
 ## MY팀 색 (`HeroColors`)
 
