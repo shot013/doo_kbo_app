@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jikgwan/core/error/exceptions.dart';
 import 'package:jikgwan/core/widgets/recent_form_badge.dart';
-import 'package:jikgwan/features/favorite_team/presentation/providers/favorite_team_providers.dart';
 import 'package:jikgwan/features/home/presentation/widgets/my_team_card.dart';
 import 'package:jikgwan/features/standing/data/datasources/standing_remote_data_source.dart';
 import 'package:jikgwan/features/standing/data/models/standing_model.dart';
@@ -71,7 +70,9 @@ StandingModel _standing(
 final _routes = [
   GoRoute(
     path: '/',
-    builder: (context, state) => const Scaffold(body: MyTeamSlot()),
+    builder: (context, state) => const Scaffold(
+      body: Column(children: [SeasonHeroHeader(), MyTeamPickCard()]),
+    ),
   ),
   GoRoute(
     path: TeamDetailScreen.routePath,
@@ -107,7 +108,7 @@ Future<AttendanceHarness> _pump(
 }
 
 void main() {
-  group('with a MY team', () {
+  group('top panel with a MY team', () {
     testWidgets('shows rank, games behind, streak, and the last five games', (
       tester,
     ) async {
@@ -122,18 +123,15 @@ void main() {
         prefs: {'favorite_team_code': 'LG'},
       );
 
-      expect(find.text('LG 트윈스'), findsOneWidget);
-      expect(find.text('게임차 1.5 · 2연승', findRichText: true), findsOneWidget);
-      expect(find.text('2위'), findsOneWidget);
-      expect(find.text('최근 5경기'), findsOneWidget);
+      expect(find.text('LG 트윈스 2위', findRichText: true), findsOneWidget);
+      expect(find.text('1.5경기 차 · 2연승'), findsOneWidget);
       // 더미 LG 최근 5경기: 패 승 승 패 승 (오래된 경기부터).
       final badges = tester
           .widgetList<RecentFormBadge>(find.byType(RecentFormBadge))
           .map((badge) => badge.result);
       expect(badges, ['L', 'W', 'W', 'L', 'W']);
-      expect(find.text('응원하는 팀이 있나요?'), findsNothing);
 
-      await tester.tap(find.text('LG 트윈스'));
+      await tester.tap(find.text('LG 트윈스 2위', findRichText: true));
       await tester.pumpAndSettle();
       expect(find.text('team:LG'), findsOneWidget);
       expect(_tracker.actions, ['home_card_tap:my_team']);
@@ -150,33 +148,12 @@ void main() {
         prefs: {'favorite_team_code': 'LG'},
       );
 
-      expect(find.text('4연승', findRichText: true), findsOneWidget);
-      expect(find.textContaining('게임차', findRichText: true), findsNothing);
-      expect(find.text('1위'), findsOneWidget);
+      expect(find.text('LG 트윈스 1위', findRichText: true), findsOneWidget);
+      expect(find.text('4연승'), findsOneWidget);
+      expect(find.textContaining('경기 차'), findsNothing);
     });
 
-    testWidgets('holds the place with an empty card while loading', (
-      tester,
-    ) async {
-      final standings = _Standings(standings: [_standing('LG', 'LG 트윈스')])
-        ..hold = Completer<void>();
-      await _pump(
-        tester,
-        standings: standings,
-        prefs: {'favorite_team_code': 'LG'},
-      );
-
-      final placeholder = find.byKey(const ValueKey('myTeamCardPlaceholder'));
-      expect(placeholder, findsOneWidget);
-      expect(tester.getSize(placeholder).height, MyTeamSlot.placeholderHeight);
-
-      standings.hold!.complete();
-      await tester.pumpAndSettle();
-      expect(placeholder, findsNothing);
-      expect(find.text('2위'), findsOneWidget);
-    });
-
-    testWidgets('hides the card when standings fail or miss the team', (
+    testWidgets('failed standings keep the team name without a rank', (
       tester,
     ) async {
       await _pump(
@@ -184,74 +161,87 @@ void main() {
         standings: _Standings(fail: true),
         prefs: {'favorite_team_code': 'LG'},
       );
-      expect(find.byType(MyTeamCard), findsNothing);
-      expect(find.byType(MyTeamPromptCard), findsNothing);
+
+      expect(find.text('LG 트윈스', findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'\d위'), findRichText: true),
+        findsNothing,
+      );
+
+      await tester.tap(find.text('LG 트윈스', findRichText: true));
+      await tester.pumpAndSettle();
+      expect(find.text('team:LG'), findsNothing);
     });
 
-    testWidgets('hides the card when the team is not in the standings', (
-      tester,
-    ) async {
+    testWidgets('large text uses the short team name', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await _pump(
         tester,
-        standings: _Standings(standings: [_standing('HH', '한화 이글스')]),
+        standings: _Standings(standings: [_standing('LG', 'LG 트윈스')]),
         prefs: {'favorite_team_code': 'LG'},
       );
-      expect(find.byType(MyTeamCard), findsNothing);
+
+      expect(find.text('LG 2위', findRichText: true), findsOneWidget);
     });
   });
 
   group('without a MY team', () {
-    testWidgets('shows the prompt card, which opens the team picker', (
+    testWidgets('the top panel counts today games', (tester) async {
+      await _pump(tester, standings: _Standings());
+
+      expect(find.text('오늘 경기 0'), findsOneWidget);
+      expect(find.text(MyTeamPickCard.title), findsOneWidget);
+    });
+
+    testWidgets('tapping a team in the card makes it the MY team', (
+      tester,
+    ) async {
+      final harness = await _pump(tester, standings: _Standings());
+
+      await tester.tap(find.text('두산'));
+      await tester.pumpAndSettle();
+
+      expect(harness.prefs.getString('favorite_team_code'), 'OB');
+      expect(_tracker.actions.first, 'home_card_tap:pick_team');
+    });
+
+    testWidgets('the card lists the ten teams in the sheet order', (
       tester,
     ) async {
       await _pump(tester, standings: _Standings());
 
-      expect(find.text('응원하는 팀이 있나요?'), findsOneWidget);
-      expect(find.byType(MyTeamCard), findsNothing);
-
-      await tester.tap(find.text('MY팀 고르기'));
-      await tester.pumpAndSettle();
-      expect(_tracker.actions, ['home_card_tap:pick_team']);
-      // 고르기 시트 제목도 같은 말이다.
-      expect(find.text('MY팀 고르기'), findsNWidgets(2));
+      final names = tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byType(MyTeamPickCard),
+              matching: find.byType(Text),
+            ),
+          )
+          .map((text) => text.data)
+          .skip(2)
+          .toList();
+      expect(names, [
+        'LG',
+        '두산',
+        'KIA',
+        '삼성',
+        '롯데',
+        '한화',
+        'SSG',
+        'NC',
+        'KT',
+        '키움',
+      ]);
     });
 
-    testWidgets('closing the prompt hides it for good', (tester) async {
+    testWidgets('closing the card saves the choice', (tester) async {
       final harness = await _pump(tester, standings: _Standings());
 
       await tester.tap(find.byTooltip('닫기'));
       await tester.pumpAndSettle();
 
-      expect(find.text('응원하는 팀이 있나요?'), findsNothing);
       expect(harness.prefs.getBool('favorite_team_prompt_dismissed'), isTrue);
-    });
-
-    testWidgets('a dismissed prompt stays hidden', (tester) async {
-      await _pump(
-        tester,
-        standings: _Standings(),
-        prefs: {'favorite_team_prompt_dismissed': true},
-      );
-      expect(find.byType(MyTeamPromptCard), findsNothing);
-    });
-
-    testWidgets('picking a team swaps the prompt for the MY team card', (
-      tester,
-    ) async {
-      final harness = await _pump(
-        tester,
-        standings: _Standings(standings: [_standing('LG', 'LG 트윈스')]),
-      );
-
-      await harness.container
-          .read(favoriteTeamCodeProvider.notifier)
-          .select('LG');
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(MyTeamPromptCard), findsNothing);
-      expect(find.text('LG 트윈스'), findsOneWidget);
     });
   });
 }

@@ -54,10 +54,10 @@ void main() {
     );
     await harness.pump(tester, routes: _routes);
 
-    expect(find.text('직관 1경기'), findsOneWidget);
-    expect(find.text('마지막 직관 11.26 (목) 잠실 · LG 5:3 두산'), findsOneWidget);
+    expect(find.text('1경기'), findsOneWidget);
+    expect(find.text('마지막 11.26 (목) 잠실 · LG 5:3 두산'), findsOneWidget);
 
-    await tester.tap(find.text('직관 1경기'));
+    await tester.tap(find.text('1경기'));
     await tester.pumpAndSettle();
     expect(find.text('my attendance'), findsOneWidget);
   });

@@ -8,7 +8,6 @@ import 'package:jikgwan/features/game/data/datasources/game_remote_data_source.d
 import 'package:jikgwan/features/game/presentation/providers/game_providers.dart';
 import 'package:jikgwan/features/game_summary/presentation/screens/game_summary_screen.dart';
 import 'package:jikgwan/features/home/presentation/widgets/recent_game_section.dart';
-import 'package:jikgwan/features/home/presentation/widgets/today_game_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeNetworkInfo implements NetworkInfo {
@@ -20,18 +19,12 @@ class _FakeNetworkInfo implements NetworkInfo {
 
 /// HOME 위젯 하나와, 경기 요약 라우트 자리에 받은 `gameId`를 적는 화면만 둔
 /// 라우터.
-Future<void> _pump(
-  WidgetTester tester,
-  Widget home, {
-  String? favoriteTeamCode,
-}) async {
+Future<void> _pump(WidgetTester tester, Widget home) async {
   tester.view.physicalSize = const Size(800, 2000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  SharedPreferences.setMockInitialValues({
-    'favorite_team_code': ?favoriteTeamCode,
-  });
+  SharedPreferences.setMockInitialValues({});
   final sharedPreferences = await SharedPreferences.getInstance();
 
   final router = GoRouter(
@@ -63,28 +56,18 @@ Future<void> _pump(
       child: MaterialApp.router(routerConfig: router),
     ),
   );
+  // 더미 자료는 잠시 뒤에 온다.
+  await tester.pump(const Duration(seconds: 1));
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('empty card button opens the game summary (BUG-02)', (
-    tester,
-  ) async {
-    // 더미 오늘 경기에 NC 경기가 없어 빈 카드가 보인다.
-    await _pump(tester, const TodayGameSection(), favoriteTeamCode: 'NC');
-
-    await tester.tap(find.text('최근 경기 요약 보기'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('summary:null'), findsOneWidget);
-  });
-
   testWidgets('recent result card opens the summary of that game', (
     tester,
   ) async {
     await _pump(tester, const RecentGameSection());
 
-    await tester.tap(find.text('베스트 활약'));
+    await tester.tap(find.textContaining('승 '));
     await tester.pumpAndSettle();
 
     expect(find.text('summary:20260713OBLG0'), findsOneWidget);

@@ -18,6 +18,14 @@ String kboTeamVisibleName(String code) {
   return code;
 }
 
+/// 구단 정식 이름. 예: `LG` → `LG 트윈스`. 모르는 코드는 그대로.
+String kboTeamName(String code) {
+  for (final team in kKboTeams) {
+    if (team.code == code) return team.name;
+  }
+  return code;
+}
+
 /// KBO 10개 구단. 코드는 [lib/core/widgets/team_logo.dart]의 자산 맵과 일치해야 한다.
 const List<KboTeam> kKboTeams = [
   KboTeam('KT', 'kt wiz'),
@@ -30,4 +38,19 @@ const List<KboTeam> kKboTeams = [
   KboTeam('LT', '롯데 자이언츠'),
   KboTeam('SK', 'SSG 랜더스'),
   KboTeam('WO', '키움 히어로즈'),
+];
+
+/// MY팀을 고르는 칸의 팀 순서 (KAN-179 리뷰 1차 반영 규칙). 지금은 홈 고르기
+/// 칸에서 쓰고, MY팀 시트는 시트 개편 때 같은 순서로 맞춘다.
+const List<String> kMyTeamPickOrder = [
+  'LG',
+  'OB',
+  'HT',
+  'SS',
+  'LT',
+  'HH',
+  'SK',
+  'NC',
+  'KT',
+  'WO',
 ];

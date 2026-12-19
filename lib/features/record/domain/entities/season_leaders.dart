@@ -23,6 +23,9 @@ class SeasonLeader extends Equatable {
   final String playerName;
   final String teamCode;
 
+  /// 시즌 1위 목록의 부문 이름 (KAN-179 예상도 offDec). 예: `타율`
+  String get category => title.replaceFirst(RegExp(r'\s*1위$'), '');
+
   /// 예: `김직관 · 삼성`
   String get playerLabel => '$playerName · ${kboTeamVisibleName(teamCode)}';
 

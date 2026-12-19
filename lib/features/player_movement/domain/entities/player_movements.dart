@@ -97,6 +97,15 @@ class PlayerMovements extends Equatable {
     return '$seasonYear 시즌 대비 · $month.$day 업데이트 · 최근 날짜순';
   }
 
+  /// 홈 전력 보강 현황 첫 줄 끝. 예: `12.02 업데이트`. 수집 시각이 없으면 null.
+  String? get updatedText {
+    final scraped = lastScrapedAt?.toLocal();
+    if (scraped == null) return null;
+    final month = scraped.month.toString().padLeft(2, '0');
+    final day = scraped.day.toString().padLeft(2, '0');
+    return '$month.$day 업데이트';
+  }
+
   /// 전체 보기: 모든 구단의 모든 이동을 최신순으로 한 줄씩. 트레이드·FA 이적은
   /// 받은 구단 쪽 항목만 남겨 같은 이동이 두 번 나오지 않게 한다.
   List<PlayerMovement> get league => [

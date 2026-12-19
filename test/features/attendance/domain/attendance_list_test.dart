@@ -153,13 +153,13 @@ void main() {
     test('shows the HOME last-attendance line', () {
       expect(
         record(attendanceGame('g1')).lastAttendanceText,
-        '마지막 직관 11.26 (목) 잠실 · LG 5:3 두산',
+        '마지막 11.26 (목) 잠실 · LG 5:3 두산',
       );
       expect(
         record(
           attendanceGame('g1', stadium: null, status: GameStatus.scheduled),
         ).lastAttendanceText,
-        '마지막 직관 11.26 (목) · LG vs 두산',
+        '마지막 11.26 (목) · LG vs 두산',
       );
     });
 

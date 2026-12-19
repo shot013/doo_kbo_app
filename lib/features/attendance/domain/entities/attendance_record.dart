@@ -100,13 +100,7 @@ class AttendanceGame extends Equatable {
 
   /// 경기 추가 카드 윗줄. 예: `잠실 · 경기 종료`
   String get placeAndStatusText {
-    final label = switch (status) {
-      GameStatus.scheduled => '경기 예정',
-      GameStatus.inProgress => '경기 중',
-      GameStatus.finished => '경기 종료',
-      GameStatus.cancelled => '경기 취소',
-      GameStatus.postponed => '경기 연기',
-    };
+    final label = status.label;
     return stadium == null ? label : '$stadium · $label';
   }
 
@@ -231,10 +225,16 @@ class AttendanceRecord extends Equatable {
   /// 예: `목`
   String get weekdayText => koreanWeekday(gameDate);
 
-  /// HOME 카드 둘째 줄. 예: `마지막 직관 11.26 (목) 잠실 · LG 5:3 두산`
+  /// 홈 나의 직관 둘째 줄. 예: `마지막 11.26 (목) 잠실 · LG 5:3 두산` (KAN-179).
   String get lastAttendanceText {
     final place = stadium == null ? '' : ' $stadium';
-    return '마지막 직관 $monthDayText ($weekdayText)$place · $matchupText';
+    return '마지막 $monthDayText ($weekdayText)$place · $matchupText';
+  }
+
+  /// 비시즌 홈 나의 직관 둘째 줄의 끝. 예: `마지막 10.31 (토) 잠실` (KAN-179).
+  String get lastVisitText {
+    final place = stadium == null ? '' : ' $stadium';
+    return '마지막 $monthDayText ($weekdayText)$place';
   }
 
   /// 배지. 끝나지 않았거나 취소·연기된 경기는 상태를, 끝난 경기는 MY팀 경기일

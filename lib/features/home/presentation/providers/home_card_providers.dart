@@ -7,17 +7,3 @@ import '../../../usage_metrics/presentation/providers/usage_metrics_providers.da
 void trackHomeCardTap(WidgetRef ref, String card) {
   ref.read(usageTrackerProvider).action('home_card_tap', {'card': card});
 }
-
-/// 시즌 홈에서 MY팀 경기 아래 다른 경기를 펼쳤는지 (KAN-153 B4). 처음에는
-/// 접혀 있고 저장하지 않는다.
-final otherGamesExpandedProvider =
-    NotifierProvider<OtherGamesExpandedNotifier, bool>(
-      OtherGamesExpandedNotifier.new,
-    );
-
-class OtherGamesExpandedNotifier extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void toggle() => state = !state;
-}

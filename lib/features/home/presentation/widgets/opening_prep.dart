@@ -2,8 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/kbo_teams.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/hero_colors.dart';
 import '../../../../core/utils/date_label.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/hero_panel.dart';
+import '../../../../core/widgets/state_views.dart';
+import '../../../../core/widgets/status_badge.dart';
 import '../../../../core/widgets/team_logo.dart';
 import '../../../favorite_team/presentation/providers/favorite_team_providers.dart';
 import '../../../game/domain/entities/game.dart';
@@ -11,22 +18,14 @@ import '../../../game/domain/entities/season_opener.dart';
 import '../../../game/presentation/providers/game_providers.dart';
 import '../../../player_movement/presentation/screens/player_movements_screen.dart';
 import '../providers/home_card_providers.dart';
-import 'home_section_title.dart';
 
-// 1월 1일부터 개막 전날까지의 비시즌 홈 부품 (KAN-174, 킥오프 6651931 3장,
-// 디자인 예상도 opening-schedule-home-workflow/design 01~05). 치수와 문구는
-// 05-spec을 따른다.
+// 1월 1일부터 개막 전날까지의 비시즌 홈 부품 (KAN-174, 킥오프 6651931 3장).
+// 모양은 KAN-179 예상도 full/offJan을 따른다.
 
-/// 카운트다운과 일정 카드 아래 간격.
-const _sectionGap = 28.0;
-
-/// 큰 개막 카운트다운. 누르는 곳이 아니다.
-class OpeningCountdownCard extends ConsumerWidget {
-  const OpeningCountdownCard({
-    required this.opener,
-    required this.today,
-    super.key,
-  });
+/// 위쪽 면의 개막 D-day: 윗줄 `01.01 (금) · 2027 시즌 개막까지`, 큰 `D-78`,
+/// 오른쪽에 MY팀 개막전 날짜·시각과 `개막전 · 잠실 두산전`. 누르는 곳이 아니다.
+class OpeningHero extends ConsumerWidget {
+  const OpeningHero({required this.opener, required this.today, super.key});
 
   final SeasonOpener opener;
   final String today;
@@ -34,93 +33,110 @@ class OpeningCountdownCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final favoriteTeamCode = ref.watch(favoriteTeamCodeProvider).value;
-    final dDay = opener.dDayText(today) ?? '';
-    return Container(
-      margin: const EdgeInsets.only(bottom: _sectionGap),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-      decoration: BoxDecoration(
-        color: AppColors.retainSoft,
-        borderRadius: BorderRadius.circular(16),
+    // 28 이상 큰 숫자는 글자 크기 설정으로 키우지 않는다 (리뷰 2차).
+    final dDay = Text(
+      opener.dDayText(today) ?? '',
+      maxLines: 1,
+      textScaler: TextScaler.noScaling,
+      style: const TextStyle(
+        fontSize: 64,
+        fontWeight: FontWeight.w900,
+        letterSpacing: -2,
+        height: 1.1,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+    );
+    return HeroPanel(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                opener.countdownTitle(today),
-                style: const TextStyle(
-                  color: AppColors.retain,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Text(
-                dDay,
-                maxLines: 1,
-                style: const TextStyle(
-                  color: AppColors.retain,
-                  fontSize: 44,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1.5,
-                  height: 1.15,
-                ),
-              ),
-            ],
+          Text(
+            '${monthDayWithWeekday(today)} · ${opener.countdownTitle(today)}',
+            style: const TextStyle(fontSize: 14),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      const Icon(
-                        Icons.calendar_month,
-                        size: 16,
-                        color: AppColors.textMutedOnTint,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        opener.dateLabel,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
+          if (isLargeText(context)) ...[
+            // 글자를 키우면 개막전 날짜와 경기를 D-day 아래 줄로 (줄 바꿈 없음).
+            dDay,
+            Text(
+              opener.heroDateTime(favoriteTeamCode),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+            Text(
+              opener.heroCaption(favoriteTeamCode),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13),
+            ),
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                dDay,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          opener.heroDateTime(favoriteTeamCode),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    opener.countdownCaption(favoriteTeamCode),
-                    textAlign: TextAlign.end,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textMutedOnTint,
-                      fontSize: 13,
+                        Text(
+                          opener.heroCaption(favoriteTeamCode),
+                          textAlign: TextAlign.end,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ),
         ],
       ),
     );
   }
 }
 
-/// MY팀 개막 일정 카드. MY팀이 없거나, MY팀 일정이 0경기이거나 불러오지
-/// 못하면 개막전 카드로 대신한다. MY팀 일정을 불러오는 동안은 제목과 빈 틀로
-/// 자리를 잡는다 (리뷰 M2).
+/// 개막 일정을 불러오는 동안의 위쪽 면: 날짜만 두고 D-day 자리를 비워 높이를
+/// 잡는다. 도는 표시는 없다.
+class OpeningHeroPlaceholder extends StatelessWidget {
+  const OpeningHeroPlaceholder({required this.today, super.key});
+
+  final String today;
+
+  @override
+  Widget build(BuildContext context) {
+    return HeroPanel(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            monthDayWithWeekday(today),
+            style: const TextStyle(fontSize: 14),
+          ),
+          const SizedBox(height: OpeningPrepPlaceholder.heroGap),
+        ],
+      ),
+    );
+  }
+}
+
+/// MY팀 개막 일정. MY팀이 없거나, MY팀 일정이 0경기이거나 불러오지 못하면
+/// 개막전 목록으로 대신한다. MY팀 일정을 불러오는 동안은 제목과 빈 틀로 자리를
+/// 잡는다 (리뷰 M2).
 class OpeningScheduleSection extends ConsumerWidget {
   const OpeningScheduleSection({required this.opener, super.key});
 
@@ -142,14 +158,20 @@ class OpeningScheduleSection extends ConsumerWidget {
                   teamCode: teamCode,
                   games: games,
                 ),
-          loading: () => const _SectionPlaceholder(
-            title: 'MY팀 개막 일정',
-            height: OpeningPrepPlaceholder.teamCardHeight,
+          loading: () => Column(
+            children: [
+              SectionHeader(title: _scheduleTitle(teamCode)),
+              const SkeletonCard(lines: 5),
+            ],
           ),
           error: (error, stackTrace) => _OpenerGamesSection(opener: opener),
         );
   }
 }
+
+/// 예: `LG 개막 일정`
+String _scheduleTitle(String teamCode) =>
+    '${kboTeamVisibleName(teamCode)} 개막 일정';
 
 class _TeamScheduleSection extends StatefulWidget {
   const _TeamScheduleSection({
@@ -173,42 +195,47 @@ class _TeamScheduleSectionState extends State<_TeamScheduleSection> {
   Widget build(BuildContext context) {
     final opener = widget.opener;
     final others = opener.otherGames(widget.teamCode);
-    final rows = [
-      for (var i = 0; i < widget.games.length; i++)
-        _TeamGameRow(
-          game: widget.games[i],
-          teamCode: widget.teamCode,
-          isOpener: i == 0 && opener.isOpeningGame(widget.games[i]),
+    return Column(
+      children: [
+        SectionHeader(
+          title: _scheduleTitle(widget.teamCode),
+          trailing: '첫 ${widget.games.length}경기',
         ),
-    ];
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: _sectionGap),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          HomeSectionTitle('MY팀 개막 일정', action: '첫 ${widget.games.length}경기'),
-          _ScheduleCard(
-            rows: rows,
-            extraTitle: _expanded ? '${opener.dateLabel} 개막전 다른 경기' : null,
-            extraRows: _expanded
-                ? [for (final game in others) _OpenerGameRow(game: game)]
-                : const [],
-            footer: others.isEmpty
-                ? null
-                : _ExpandRow(
-                    count: others.length,
-                    expanded: _expanded,
-                    onTap: () => setState(() => _expanded = !_expanded),
+        AppListCard(
+          children: [
+            for (final (index, game) in widget.games.indexed)
+              _TeamGameRow(
+                game: game,
+                teamCode: widget.teamCode,
+                isOpener: index == 0 && opener.isOpeningGame(game),
+              ),
+            if (_expanded) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Text(
+                  '${opener.dateLabel} 개막전 다른 경기',
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
                   ),
-          ),
-        ],
-      ),
+                ),
+              ),
+              for (final game in others) _OpenerGameRow(game: game),
+            ],
+            if (others.isNotEmpty)
+              _ExpandRow(
+                count: others.length,
+                expanded: _expanded,
+                onTap: () => setState(() => _expanded = !_expanded),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
 
-/// MY팀이 없을 때(또는 MY팀 일정 0경기)의 개막전 카드. 누르는 곳이 없다.
+/// MY팀이 없을 때(또는 MY팀 일정 0경기)의 개막전 목록. 누르는 곳이 없다.
 class _OpenerGamesSection extends StatelessWidget {
   const _OpenerGamesSection({required this.opener});
 
@@ -216,78 +243,20 @@ class _OpenerGamesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: _sectionGap),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          HomeSectionTitle(
-            '${opener.seasonYear} 개막전',
-            action: '${opener.dateLabel} · ${opener.games.length}경기',
-          ),
-          _ScheduleCard(
-            rows: [for (final game in opener.games) _OpenerGameRow(game: game)],
-          ),
-        ],
-      ),
+    return Column(
+      children: [
+        SectionHeader(
+          title: '${opener.seasonYear} 개막전',
+          trailing: '${opener.dateLabel} · ${opener.games.length}경기',
+        ),
+        AppListCard(
+          children: [
+            for (final game in opener.games) _OpenerGameRow(game: game),
+          ],
+        ),
+      ],
     );
   }
-}
-
-/// 일정 카드 틀: surface, 모서리 16, 테두리 line, 안쪽 좌우 16, 줄 사이 1
-/// surfaceHigh. 펼치면 [extraTitle] 작은 제목 아래에 [extraRows]를 잇는다.
-class _ScheduleCard extends StatelessWidget {
-  const _ScheduleCard({
-    required this.rows,
-    this.extraTitle,
-    this.extraRows = const [],
-    this.footer,
-  });
-
-  final List<Widget> rows;
-  final String? extraTitle;
-  final List<Widget> extraRows;
-  final Widget? footer;
-
-  @override
-  Widget build(BuildContext context) {
-    final extraTitle = this.extraTitle;
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.line),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ..._divided(rows),
-          if (extraTitle != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12, bottom: 2),
-              child: Text(
-                extraTitle,
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-          ..._divided(extraRows),
-          ?footer,
-        ],
-      ),
-    );
-  }
-
-  static List<Widget> _divided(List<Widget> rows) => [
-    for (var i = 0; i < rows.length; i++) ...[
-      if (i > 0) const Divider(height: 1, color: AppColors.surfaceHigh),
-      rows[i],
-    ],
-  ];
 }
 
 /// MY팀 경기 줄: 날짜·시각 | 상대 로고 | 상대전, 홈·구장 | 개막전 배지.
@@ -305,13 +274,13 @@ class _TeamGameRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 60),
+      constraints: const BoxConstraints(minHeight: 58),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: [
             ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 76),
+              constraints: const BoxConstraints(minWidth: 84),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -323,8 +292,7 @@ class _TeamGameRow extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  if (game.hasStartTime) ...[
-                    const SizedBox(height: 3),
+                  if (game.hasStartTime)
                     Text(
                       game.startTimeLabel,
                       style: const TextStyle(
@@ -332,13 +300,12 @@ class _TeamGameRow extends StatelessWidget {
                         fontSize: 12,
                       ),
                     ),
-                  ],
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             TeamLogo(teamCode: game.opponentCodeOf(teamCode), size: 28),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -350,7 +317,7 @@ class _TeamGameRow extends StatelessWidget {
                     style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(
@@ -365,7 +332,8 @@ class _TeamGameRow extends StatelessWidget {
                 ],
               ),
             ),
-            if (isOpener) const _OpenerBadge(),
+            if (isOpener)
+              const StatusBadge(label: '개막전', tone: BadgeTone.accent),
           ],
         ),
       ),
@@ -385,13 +353,13 @@ class _OpenerGameRow extends StatelessWidget {
     const nameStyle = TextStyle(
       color: AppColors.textPrimary,
       fontSize: 14,
-      fontWeight: FontWeight.w500,
+      fontWeight: FontWeight.w600,
     );
     const mutedStyle = TextStyle(color: AppColors.textMuted, fontSize: 12);
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: [
             SizedBox(
@@ -428,31 +396,8 @@ class _OpenerGameRow extends StatelessWidget {
   }
 }
 
-class _OpenerBadge extends StatelessWidget {
-  const _OpenerBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.retainSoft,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: const Text(
-        '개막전',
-        style: TextStyle(
-          color: AppColors.retain,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-/// `개막전 다른 경기 4개 보기 ⌄` ⇄ `개막전 다른 경기 접기 ⌃`. 줄 전체가 눌리고
-/// 펼칠 때만 home_card_tap `opening_schedule`을 남긴다.
+/// `개막전 다른 경기 4개 ⌄` ⇄ `개막전 다른 경기 접기 ⌃` (강조색). 줄 전체가
+/// 눌리고 펼칠 때만 home_card_tap `opening_schedule`을 남긴다.
 class _ExpandRow extends ConsumerWidget {
   const _ExpandRow({
     required this.count,
@@ -466,32 +411,32 @@ class _ExpandRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final accent = HeroColors.of(context).accent;
     return InkWell(
       onTap: () {
         if (!expanded) trackHomeCardTap(ref, 'opening_schedule');
         onTap();
       },
-      child: Container(
-        height: 44,
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.surfaceHigh)),
-        ),
+      child: SizedBox(
+        height: 48,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              expanded ? '개막전 다른 경기 접기' : '개막전 다른 경기 $count개 보기',
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 13,
+              expanded ? '개막전 다른 경기 접기' : '개막전 다른 경기 $count개',
+              style: TextStyle(
+                color: accent,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(width: 2),
+            const SizedBox(width: 4),
             Icon(
-              expanded ? Icons.expand_less : Icons.expand_more,
+              expanded
+                  ? Icons.keyboard_arrow_up_rounded
+                  : Icons.keyboard_arrow_down_rounded,
               size: 20,
-              color: AppColors.textMuted,
+              color: accent,
             ),
           ],
         ),
@@ -500,98 +445,36 @@ class _ExpandRow extends ConsumerWidget {
   }
 }
 
-/// 개막 일정을 불러오는 동안 카운트다운과 일정 카드 자리를 잡는 빈 틀 (리뷰 M1).
-/// 도는 표시와 반짝임은 없다. 일정 카드 높이는 MY팀 유무에 맞춘다.
+/// 개막 일정을 불러오는 동안 일정 목록 자리를 잡는 빈 틀 (리뷰 M1). 반짝임은
+/// 없다. 줄 수는 MY팀 유무에 맞춘다.
 class OpeningPrepPlaceholder extends ConsumerWidget {
   const OpeningPrepPlaceholder({super.key});
 
-  static const double countdownHeight = 102;
-
-  /// MY팀 경기 5줄 + 펼치기 줄.
-  static const double teamCardHeight = 352;
-
-  /// 개막전 경기 5줄.
-  static const double openerCardHeight = 244;
+  /// 위쪽 면에서 D-day 줄이 차지하는 높이.
+  static const double heroGap = 70;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hasTeam = ref.watch(favoriteTeamCodeProvider).value != null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          height: countdownHeight,
-          margin: const EdgeInsets.only(bottom: _sectionGap),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        _SectionPlaceholder(
-          height: hasTeam ? teamCardHeight : openerCardHeight,
-        ),
-      ],
-    );
-  }
-}
-
-/// 일정 카드 자리. [title]이 없으면 제목 자리도 150×24 틀로 잡는다.
-class _SectionPlaceholder extends StatelessWidget {
-  const _SectionPlaceholder({required this.height, this.title});
-
-  final String? title;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final title = this.title;
     return Padding(
-      padding: const EdgeInsets.only(bottom: _sectionGap),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (title != null)
-            HomeSectionTitle(title)
-          else
-            Container(
-              width: 150,
-              height: 24,
-              margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-          Container(
-            height: height,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.line),
-            ),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.only(top: 20),
+      child: SkeletonCard(lines: hasTeam ? 6 : 5),
     );
   }
 }
 
-/// 맨 아래 전력 보강 현황 한 줄 (높이 52). 줄 전체가 눌리고 지금의 전력 보강
-/// 현황 화면을 MY팀이 골라진 채로 연다. 지표 값은 카드와 같은 `stove_league`.
+/// 맨 아래 전력 보강 현황 한 줄. 줄 전체가 눌리고 지금의 전력 보강 현황 화면을
+/// MY팀이 골라진 채로 연다. 지표 값은 12월 묶음과 같은 `stove_league`.
 class StoveLeagueLink extends ConsumerWidget {
   const StoveLeagueLink({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final favoriteTeamCode = ref.watch(favoriteTeamCodeProvider).value;
-    return Material(
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.line),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+      child: AppCard(
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
         onTap: () {
           trackHomeCardTap(ref, 'stove_league');
           context.pushNamed(
@@ -599,33 +482,27 @@ class StoveLeagueLink extends ConsumerWidget {
             queryParameters: {'team': ?favoriteTeamCode},
           );
         },
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
-          child: const Padding(
-            padding: EdgeInsets.only(left: 16, right: 12),
-            child: Row(
-              children: [
-                Text(
-                  '전력 보강 현황',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'FA·트레이드·방출 소식',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-                  ),
-                ),
-                Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
-              ],
+        child: const Row(
+          children: [
+            Text(
+              '전력 보강 현황',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'FA·트레이드·방출 소식',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: AppColors.textFaint),
+          ],
         ),
       ),
     );

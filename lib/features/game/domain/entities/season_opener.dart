@@ -101,6 +101,26 @@ class SeasonOpener extends Equatable {
     return ['$me vs $them', if (stadium.isNotEmpty) stadium].join(' · ');
   }
 
+  /// 위쪽 면 오른쪽 첫 줄 (KAN-179 예상도 offJan). 예: `03.20 (토) 14:00`.
+  /// MY팀 경기(없으면 첫 경기)의 시각이 정해지지 않았으면 날짜만.
+  String heroDateTime(String? favoriteTeamCode) {
+    final game = gameOf(favoriteTeamCode) ?? games.firstOrNull;
+    if (game == null || !game.hasStartTime) return dateLabel;
+    return '$dateLabel ${game.startTimeLabel}';
+  }
+
+  /// 위쪽 면 오른쪽 둘째 줄. MY팀 경기면 `개막전 · 잠실 두산전`(구장이 없으면
+  /// `개막전 · 두산전`), 아니면 `개막전 5경기`.
+  String heroCaption(String? favoriteTeamCode) {
+    final game = gameOf(favoriteTeamCode);
+    if (game == null || favoriteTeamCode == null) {
+      return '개막전 ${games.length}경기';
+    }
+    final stadium = game.stadium ?? '';
+    final opponent = game.opponentLabelOf(favoriteTeamCode);
+    return stadium.isEmpty ? '개막전 · $opponent' : '개막전 · $stadium $opponent';
+  }
+
   @override
   List<Object?> get props => [seasonYear, date, games];
 }

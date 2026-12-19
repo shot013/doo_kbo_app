@@ -6,8 +6,8 @@ import '../theme/hero_colors.dart';
 import '../utils/recent_form.dart';
 
 /// 최근 경기 결과 칸 하나 (모서리 8 사각). 승은 강조색 바탕, 패는 테두리만,
-/// 무는 회색 바탕. [onHero]면 위쪽 면 위 모양(승은 흰 바탕에 강조 글자, 패는
-/// 위쪽 면 글자색 테두리) (KAN-179 리뷰 반영 규칙).
+/// 무는 회색 바탕. [onHero]면 위쪽 면 위 모양(승은 위쪽 면 글자색 바탕에 위쪽 면
+/// 색 글자, 패는 위쪽 면 글자색 테두리) (KAN-179 리뷰 반영 규칙).
 class RecentFormBadge extends StatelessWidget {
   const RecentFormBadge({
     required this.result,
@@ -30,8 +30,8 @@ class RecentFormBadge extends StatelessWidget {
     Color foreground;
     Border? border;
     if (win) {
-      background = onHero ? Colors.white : hero.accent;
-      foreground = onHero ? hero.accent : Colors.white;
+      background = onHero ? hero.onHero : hero.accent;
+      foreground = onHero ? hero.hero : Colors.white;
     } else if (loss) {
       final edge = onHero ? hero.onHero : AppColors.textFaint;
       border = Border.all(color: edge, width: 1.5);

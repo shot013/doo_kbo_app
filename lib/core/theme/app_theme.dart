@@ -272,6 +272,11 @@ abstract final class AppTheme {
   }
 }
 
+/// 글자 크기 설정을 키운 기기인지 (1.15배 넘게). 이때는 줄 바꿈 대신 줄 구성을
+/// 바꾼다 (리뷰 2차 N1·N2, 예상도 full/11).
+bool isLargeText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(10) > 11.5;
+
 /// 팀 하나를 다루는 화면(팀 상세, 선수 상세)과 경기 화면에서 그 팀 색을 쓴다.
 /// [teamCode]가 null이거나 모르는 코드면 남보라.
 class TeamTheme extends StatelessWidget {

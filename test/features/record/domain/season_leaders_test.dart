@@ -45,6 +45,7 @@ void main() {
       ['타율 1위:.342:김타율', '홈런 1위:41:이홈런', '평균자책 1위:2.31:박자책', '승 1위:17:최다승'],
     );
     expect(leaders.leaders[1].playerLabel, '이홈런 · KIA');
+    expect(leaders.leaders.map((l) => l.category), ['타율', '홈런', '평균자책', '승']);
   });
 
   test('is empty without records', () {

@@ -106,6 +106,51 @@ class Game extends Equatable {
     ].join(' ');
   }
 
+  /// MY팀 경기 카드의 선발 줄. 예: `선발 곽빈`. 선발이 없으면 빈 문자열.
+  String get awayStarterLabel => _starterLabel(awayStarterPitcher);
+
+  /// MY팀 경기 카드의 선발 줄. 예: `선발 임찬규`. 선발이 없으면 빈 문자열.
+  String get homeStarterLabel => _starterLabel(homeStarterPitcher);
+
+  static String _starterLabel(String? name) =>
+      name == null || name.trim().isEmpty ? '' : '선발 ${name.trim()}';
+
+  /// 이닝 글자. 예: `5회말`, 모르면 `진행 중`.
+  String get inningLabel => currentInning ?? '진행 중';
+
+  /// MY팀 경기 카드 윗줄 왼쪽 (KAN-179 예상도 full/01). 경기 중 `오늘 잠실`
+  /// (뒤에 이닝을 따로 붙인다), 끝남 `잠실 · 경기 종료`, 그 밖 `18:30 잠실 · 경기 예정`.
+  String get cardHeadLabel {
+    final stadium = this.stadium ?? '';
+    return switch (status) {
+      GameStatus.inProgress => stadium.isEmpty ? '오늘' : '오늘 $stadium',
+      GameStatus.finished => [
+        if (stadium.isNotEmpty) stadium,
+        status.label,
+      ].join(' · '),
+      _ => [
+        if (metaPlaceLabel.isNotEmpty) metaPlaceLabel,
+        GameStatus.scheduled.label,
+      ].join(' · '),
+    };
+  }
+
+  /// 취소·연기 카드 윗줄. 예: `18:30 잠실`. 시각이 없으면 구장만.
+  String get timeAndStadiumLabel {
+    final stadium = this.stadium ?? '';
+    return [
+      if (hasStartTime) startTimeLabel,
+      if (stadium.isNotEmpty) stadium,
+    ].join(' ');
+  }
+
+  /// 홈 한 줄 목록의 상태 글자. 예정은 시작 시각, 경기 중은 이닝.
+  String get rowStateLabel => switch (status) {
+    GameStatus.scheduled => hasStartTime ? startTimeLabel : status.label,
+    GameStatus.inProgress => inningLabel,
+    _ => status.label,
+  };
+
   /// 점수 옆 `HH:MM 기준` (KAN-153 B6). 진행 중인 경기, 그리고 시작 시각이
   /// 지났는데 아직 경기 예정인 경기에만 적는다. 서버 시각이 없으면 null.
   String? baseTimeLabel(DateTime now) {
@@ -117,18 +162,17 @@ class Game extends Equatable {
     return '${_kstTime(updatedAt)} 기준';
   }
 
-  /// 다음 경기 줄 (KAN-153 B3). 예: `04.21 (화) 18:30 · 문학 · SSG전`.
+  /// 다음 경기 줄 (KAN-153 B3). 예: `04.21 (화) 18:30 · 문학 SSG전` (KAN-179 예상도).
   /// [teamCode]의 상대 팀을 적는다. 구장이 없으면 뺀다.
   String nextGameLabel(String teamCode) {
     final opponent = homeTeamCode == teamCode
         ? awayTeamVisibleName
         : homeTeamVisibleName;
     final stadium = this.stadium;
-    return [
-      '${monthDayWithWeekday(gameDate)} $startTimeLabel',
-      if (stadium != null && stadium.isNotEmpty) stadium,
-      '$opponent전',
-    ].join(' · ');
+    final place = stadium == null || stadium.isEmpty
+        ? '$opponent전'
+        : '$stadium $opponent전';
+    return '${monthDayWithWeekday(gameDate)} $startTimeLabel · $place';
   }
 
   static String _kstTime(DateTime time) {

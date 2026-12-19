@@ -76,6 +76,26 @@ void main() {
       expect(otherTeam.winRateCaption, 'MY팀 경기 기록이 없어요');
     });
 
+    test('home lines (KAN-179)', () {
+      final summary = AttendanceSummary.of(records, favoriteTeamCode: 'OB');
+      expect(summary.homeLine, '6경기 · 1승 2패 · 승률 .333');
+      expect(
+        summary.visitLine('마지막 11.26 (목) 잠실'),
+        '다녀온 구장 3곳 · 마지막 11.26 (목) 잠실',
+      );
+
+      final none = AttendanceSummary.of(records, favoriteTeamCode: null);
+      expect(none.homeLine, '6경기');
+      final noStadium = AttendanceSummary.of([
+        _record('a', attendanceGame('g1', stadium: null)),
+      ], favoriteTeamCode: null);
+      expect(noStadium.visitLine('마지막 11.26 (목)'), '마지막 11.26 (목)');
+      expect(
+        _record('a', attendanceGame('g1')).lastVisitText,
+        '마지막 11.26 (목) 잠실',
+      );
+    });
+
     test('formats a perfect record as 1.000', () {
       final summary = AttendanceSummary.of([
         _record('a', attendanceGame('g1', homeScore: 1, awayScore: 3)),
