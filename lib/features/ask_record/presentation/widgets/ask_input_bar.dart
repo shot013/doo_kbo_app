@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/hero_colors.dart';
 import '../../domain/entities/ask_copy.dart';
 
 /// 화면 맨 아래 입력 줄 (S4). 키보드가 올라오면 그 위에 붙는다.
@@ -35,10 +36,7 @@ class AskInputBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.line)),
-      ),
+      decoration: const BoxDecoration(color: AppColors.surface),
       child: SafeArea(
         top: false,
         child: Padding(
@@ -97,7 +95,7 @@ class AskInputBar extends StatelessWidget {
                               '${AskCopy.questionMaxLength}자 중 $length자',
                           style: TextStyle(
                             color: atLimit
-                                ? AppColors.retain
+                                ? AppColors.amber
                                 : AppColors.textMuted,
                             fontSize: 11,
                             fontWeight: atLimit
@@ -136,7 +134,7 @@ class _Field extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     OutlineInputBorder border(Color color) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(16),
       borderSide: BorderSide(color: color),
     );
     return TextField(
@@ -151,22 +149,22 @@ class _Field extends StatelessWidget {
       inputFormatters: [
         LengthLimitingTextInputFormatter(AskCopy.questionMaxLength),
       ],
-      cursorColor: AppColors.accent,
+      cursorColor: HeroColors.of(context).accent,
       style: const TextStyle(color: AppColors.textPrimary, fontSize: 15),
       decoration: InputDecoration(
         isDense: true,
         filled: true,
-        fillColor: AppColors.surface,
+        fillColor: AppColors.track,
         hintText: hintText,
         hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 15),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
           vertical: 14,
         ),
-        border: border(AppColors.border),
-        enabledBorder: border(AppColors.border),
-        disabledBorder: border(AppColors.border),
-        focusedBorder: border(AppColors.accent),
+        border: border(Colors.transparent),
+        enabledBorder: border(Colors.transparent),
+        disabledBorder: border(Colors.transparent),
+        focusedBorder: border(HeroColors.of(context).accent),
       ),
     );
   }
@@ -180,6 +178,7 @@ class _SendButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hero = HeroColors.of(context);
     return Semantics(
       container: true,
       button: true,
@@ -187,18 +186,18 @@ class _SendButton extends StatelessWidget {
       label: '질문 보내기',
       excludeSemantics: true,
       child: Material(
-        color: enabled ? AppColors.accent : AppColors.surfaceHigh,
-        shape: const CircleBorder(),
+        color: enabled ? hero.hero : AppColors.track,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: InkWell(
-          customBorder: const CircleBorder(),
+          borderRadius: BorderRadius.circular(16),
           onTap: enabled ? onPressed : null,
           child: SizedBox(
             width: 48,
             height: 48,
             child: Icon(
-              Icons.arrow_upward,
+              Icons.arrow_upward_rounded,
               size: 22,
-              color: enabled ? AppColors.onAccent : AppColors.textMuted,
+              color: enabled ? hero.onHero : AppColors.textFaint,
             ),
           ),
         ),

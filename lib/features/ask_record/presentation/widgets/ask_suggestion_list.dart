@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_card.dart';
 
-/// 추천 질문 줄 목록 (S3). 누르면 그 질문을 바로 보낸다.
+/// 추천 질문 줄 목록 (S3, KAN-179 예상도 ask-*). 제목 아래 흰 목록 카드, 줄 끝
+/// 화살표. 누르면 그 질문을 바로 보낸다.
 class AskSuggestionList extends StatelessWidget {
   const AskSuggestionList({
     required this.title,
@@ -20,17 +22,29 @@ class AskSuggestionList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (questions.isEmpty) return const SizedBox.shrink();
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          title,
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 10),
+          child: Text(
+            title,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
-        const SizedBox(height: 10),
-        for (final (index, question) in questions.indexed) ...[
-          if (index > 0) const SizedBox(height: 8),
-          _SuggestionRow(question: question, onTap: () => onSelect(question)),
-        ],
+        AppListCard(
+          margin: EdgeInsets.zero,
+          children: [
+            for (final question in questions)
+              _SuggestionRow(
+                question: question,
+                onTap: () => onSelect(question),
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -49,50 +63,31 @@ class _SuggestionRow extends StatelessWidget {
       button: true,
       label: '추천 질문, $question',
       excludeSemantics: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Ink(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.line),
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 52),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        question,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 50),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    question,
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
                     ),
-                    const SizedBox(width: 10),
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: const BoxDecoration(
-                        color: AppColors.surfaceHigh,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.arrow_upward,
-                        size: 16,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                const SizedBox(width: 10),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: AppColors.textFaint,
+                ),
+              ],
             ),
           ),
         ),

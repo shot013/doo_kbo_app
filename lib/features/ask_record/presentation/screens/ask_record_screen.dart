@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/hero_panel.dart';
 import '../../../usage_metrics/presentation/providers/usage_metrics_providers.dart';
 import '../../domain/entities/ask_copy.dart';
 import '../../domain/entities/ask_outcome.dart';
@@ -99,12 +100,7 @@ class _AskRecordScreenState extends ConsumerState<AskRecordScreen> {
     final suggestions = ref.watch(askSuggestionsProvider).value;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
-        title: const Text('기록 질문'),
-      ),
+      appBar: AppBar(title: const Text('기록 질문')),
       body: Column(
         children: [
           Expanded(
@@ -112,11 +108,20 @@ class _AskRecordScreenState extends ConsumerState<AskRecordScreen> {
               behavior: HitTestBehavior.translucent,
               onTap: _focus.unfocus,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                padding: const EdgeInsets.only(bottom: 32),
                 children: [
-                  const AskAiNotice(),
-                  const SizedBox(height: 24),
-                  ..._content(state, suggestions),
+                  const HeroPanel(
+                    padding: EdgeInsets.fromLTRB(20, 0, 20, 18),
+                    child: AskAiNotice(),
+                  ),
+                  const SizedBox(height: 20),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: _content(state, suggestions),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -158,21 +163,27 @@ class _AskRecordScreenState extends ConsumerState<AskRecordScreen> {
     final view = state.view;
     if (view is AskStartView) {
       return [
-        const Text(
-          '무엇이 궁금한가요?',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
+        const Padding(
+          padding: EdgeInsets.only(left: 4),
+          child: Text(
+            '무엇이 궁금한가요?',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          AskCopy.scopeLine(suggestions?.seasonRange),
-          style: const TextStyle(
-            color: AppColors.textMuted,
-            fontSize: 13,
-            height: 1.5,
+        const SizedBox(height: 6),
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Text(
+            AskCopy.scopeLine(suggestions?.seasonRange),
+            style: const TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 13,
+              height: 1.5,
+            ),
           ),
         ),
         const SizedBox(height: 24),
@@ -207,8 +218,6 @@ class _AskRecordScreenState extends ConsumerState<AskRecordScreen> {
         ],
         AskReplyView(reply: final AskOutOfScope reply) => [
           AskNoticeCard(
-            icon: Icons.question_mark,
-            tone: AskNoticeTone.muted,
             title: '야구 기록만 답할 수 있어요',
             body: AskCopy.outOfScopeBody(reply.seasonRange),
           ),
@@ -217,8 +226,6 @@ class _AskRecordScreenState extends ConsumerState<AskRecordScreen> {
         ],
         AskReplyView(reply: final AskNoRecord reply, :final rating) => [
           AskNoticeCard(
-            icon: Icons.manage_search,
-            tone: AskNoticeTone.muted,
             title: '조건에 맞는 기록이 없어요',
             body: AskCopy.noRecordBody(reply.seasonRange),
             footer: AskRatingButtons(
@@ -233,8 +240,6 @@ class _AskRecordScreenState extends ConsumerState<AskRecordScreen> {
         ],
         AskLimitView(:final kind, :final secondsLeft) => [
           AskNoticeCard(
-            icon: Icons.schedule,
-            tone: AskNoticeTone.retain,
             title: AskCopy.limitTitle(kind),
             body: AskCopy.limitBody(kind),
             footer: kind.locksInput
@@ -249,8 +254,6 @@ class _AskRecordScreenState extends ConsumerState<AskRecordScreen> {
         ],
         AskErrorView() => [
           AskNoticeCard(
-            icon: Icons.priority_high,
-            tone: AskNoticeTone.muted,
             title: '지금은 답을 만들지 못했어요',
             body: '잠시 뒤에 다시 시도해 주세요. 기록 탭의 다른 기록은 그대로 볼 수 있어요.',
             footer: AskCardButton(

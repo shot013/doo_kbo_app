@@ -108,10 +108,35 @@ void main() {
     ]);
   });
 
-  test('header shows the season, the last scrape date and the order', () {
+  test('hero caption shows the stove league and the last scrape date', () {
     expect(data.updatedText, endsWith(' 업데이트'));
-    expect(data.headerText, startsWith('2027 시즌 대비 · 12.01'));
-    expect(data.headerText, endsWith(' · 최근 날짜순'));
+    // 수집 시각은 기기 시간대(UTC 07시라 어느 시간대든 12.01).
+    expect(data.heroCaption(null), '2026-27 스토브리그 · 12.01 기준');
+    expect(data.heroCaption('OB'), '두산 스토브리그 · 12.01 기준');
+    expect(
+      PlayerMovements(
+        seasonYear: 2027,
+        lastScrapedAt: null,
+        movements: data.movements,
+      ).heroCaption('OB'),
+      '두산 스토브리그',
+    );
+  });
+
+  test('hero count lines and list captions (KAN-179)', () {
+    final team = data.team('OB');
+    expect(
+      team.countLine,
+      '영입 ${team.incomingCount} · 잔류 ${team.stayCount} · '
+      '이탈 ${team.outgoingCount}',
+    );
+    final recent = data.recentLeague('2026-11-28');
+    expect(recent.countLine, '최근 7일 이동 ${recent.movements.length}명');
+
+    final joined = data.movements.firstWhere((m) => m.id == '10-in');
+    expect(joined.nameNote, '외야수');
+    expect(joined.listCaption(league: false), 'KT에서 이적 · 11.28');
+    expect(joined.listCaption(league: true), 'KT → 두산 · 11.28');
   });
 
   group('PlayerMovement labels', () {
