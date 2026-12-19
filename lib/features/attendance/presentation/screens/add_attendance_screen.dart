@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/error/failures.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/hero_colors.dart';
 import '../../../../core/utils/date_label.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/hero_panel.dart';
+import '../../../../core/widgets/state_views.dart';
 import '../../../game/domain/entities/game.dart';
 import '../../../game/presentation/providers/game_providers.dart';
 import '../../domain/entities/attendance_record.dart';
@@ -12,7 +16,8 @@ import '../providers/attendance_providers.dart';
 import '../widgets/attendance_calendar_dialog.dart';
 import '../widgets/attendance_widgets.dart';
 
-/// 경기 추가 (정책서 5.9). 날짜를 골라 그날 경기를 눌러 추가·해제한다.
+/// 경기 추가 (정책서 5.9, KAN-179 예상도 addAttendance). 위쪽 면에서 날짜를 골라
+/// 그날 경기를 눌러 추가·해제한다.
 class AddAttendanceScreen extends ConsumerWidget {
   const AddAttendanceScreen({super.key});
 
@@ -36,8 +41,9 @@ class AddAttendanceScreen extends ConsumerWidget {
 
     final Widget body;
     if (picked == null && recentDate.isLoading) {
-      body = const Center(
-        child: CircularProgressIndicator(color: AppColors.textPrimary),
+      body = const Padding(
+        padding: EdgeInsets.only(top: 16),
+        child: SkeletonCard(lines: 4),
       );
     } else {
       final date = picked ?? recentDate.value ?? today;
@@ -45,7 +51,6 @@ class AddAttendanceScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('경기 추가')),
       body: body,
     );
@@ -72,23 +77,21 @@ class _AddAttendanceBody extends ConsumerWidget {
     final canGoNext = date.compareTo(today) < 0;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      padding: const EdgeInsets.only(bottom: 32),
       children: [
-        AttendanceCard(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        HeroPanel(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
           child: Row(
             children: [
-              IconButton(
+              _GlassButton(
                 tooltip: '이전 날',
-                onPressed: () => _select(ref, _shift(-1)),
-                icon: const Icon(
-                  Icons.chevron_left,
-                  color: AppColors.textPrimary,
-                ),
+                onTap: () => _select(ref, _shift(-1)),
+                child: const Icon(Icons.chevron_left_rounded),
               ),
+              const SizedBox(width: 6),
               Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
+                child: _GlassButton(
+                  tooltip: '날짜 고르기',
                   onTap: () async {
                     final chosen = await showAttendanceCalendar(
                       context,
@@ -97,74 +100,99 @@ class _AddAttendanceBody extends ConsumerWidget {
                     );
                     if (chosen != null) _select(ref, chosen);
                   },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.calendar_today_outlined,
-                          size: 18,
-                          color: AppColors.accent,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          dateWithWeekday(date),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.calendar_today_outlined, size: 18),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          monthDayWithWeekday(date),
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: AppColors.textPrimary,
                             fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: AppText.tabular,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              IconButton(
+              const SizedBox(width: 6),
+              _GlassButton(
                 tooltip: '다음 날',
-                onPressed: canGoNext ? () => _select(ref, _shift(1)) : null,
-                icon: Icon(
-                  Icons.chevron_right,
-                  color: canGoNext ? AppColors.textPrimary : AppColors.border,
-                ),
+                onTap: canGoNext ? () => _select(ref, _shift(1)) : null,
+                child: const Icon(Icons.chevron_right_rounded),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
         const Padding(
-          padding: EdgeInsets.only(left: 4),
+          padding: EdgeInsets.fromLTRB(20, 14, 20, 10),
           child: Text(
             '다녀온 경기를 눌러 추가하세요. 다시 누르면 빠져요.',
             style: TextStyle(color: AppColors.textMuted, fontSize: 13),
           ),
         ),
-        const SizedBox(height: 12),
         ...gamesAsync.when(
           data: (games) => games.isEmpty
-              ? [const _Message('이 날은 경기가 없어요')]
+              ? [const EmptyStateCard(title: '이 날은 경기가 없어요')]
               : [
                   for (final game in games) ...[
                     _GameTile(game: game, today: today),
                     const SizedBox(height: 10),
                   ],
                 ],
-          loading: () => [
-            const Padding(
-              padding: EdgeInsets.only(top: 40),
-              child: Center(
-                child: CircularProgressIndicator(color: AppColors.textPrimary),
-              ),
-            ),
-          ],
+          loading: () => [const SkeletonCard(lines: 4)],
           error: (error, stackTrace) => [
-            _Message(
-              error is AppFailure ? error.message : '경기 정보를 불러오지 못했습니다.',
+            ErrorRetryCard(
+              error: error,
+              what: '경기',
+              onRetry: () => ref.invalidate(gamesOnDateProvider(date)),
             ),
           ],
         ),
       ],
+    );
+  }
+}
+
+/// 위쪽 면 위 반투명 버튼 (높이 44, 모서리 14). [onTap]이 없으면 흐리게.
+class _GlassButton extends StatelessWidget {
+  const _GlassButton({
+    required this.tooltip,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String tooltip;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final hero = HeroColors.of(context);
+    final enabled = onTap != null;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: hero.glass,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: SizedBox(
+            height: 44,
+            width: child is Icon ? 44 : null,
+            child: Opacity(
+              opacity: enabled ? 1 : 0.4,
+              child: Center(child: child),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -177,6 +205,7 @@ class _GameTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final hero = HeroColors.of(context);
     final attended = ref.watch(
       attendanceRecordsProvider.select((list) => list.contains(game.id)),
     );
@@ -188,82 +217,97 @@ class _GameTile extends ConsumerWidget {
     final notifier = ref.read(attendanceRecordsProvider.notifier);
     final attendanceGame = AttendanceGame.fromGame(game);
 
-    final Widget trailing;
+    // 글자 크게에서는 `추가할 수 없음`을 매치업 아래 줄로 내린다.
+    final large = isLargeText(context);
+    const blockedText = Text(
+      '추가할 수 없음',
+      style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+    );
+    final Widget? trailing;
     if (attended) {
-      trailing = const Icon(
-        Icons.check_circle,
-        color: AppColors.accent,
-        size: 28,
-        semanticLabel: '추가됨',
+      trailing = Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(color: hero.hero, shape: BoxShape.circle),
+        child: Icon(
+          Icons.check_rounded,
+          color: hero.onHero,
+          size: 20,
+          semanticLabel: '추가됨',
+        ),
       );
     } else if (allowed) {
-      trailing = const Icon(
-        Icons.radio_button_unchecked,
-        color: AppColors.textMuted,
-        size: 28,
-        semanticLabel: '추가 안 됨',
+      trailing = Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.textFaint, width: 1.5),
+        ),
+        child: Semantics(label: '추가 안 됨'),
       );
     } else {
-      trailing = const Text(
-        '추가할 수 없음',
-        style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-      );
+      trailing = large ? null : blockedText;
     }
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      // 이미 추가한 경기는 취소·연기됐어도 뺄 수 있게 둔다.
-      onTap: attended
-          ? () => notifier.uncheck(game.id, AttendanceSource.addScreen)
-          : allowed
-          ? () => notifier.check(attendanceGame, AttendanceSource.addScreen)
-          : null,
-      child: AttendanceCard(
-        borderColor: attended ? AppColors.accent : null,
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Container(
+        decoration: AppCard.decoration.copyWith(
+          border: attended ? Border.all(color: hero.hero, width: 2) : null,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            // 이미 추가한 경기는 취소·연기됐어도 뺄 수 있게 둔다.
+            onTap: attended
+                ? () => notifier.uncheck(game.id, AttendanceSource.addScreen)
+                : allowed
+                ? () =>
+                      notifier.check(attendanceGame, AttendanceSource.addScreen)
+                : null,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+              child: Row(
                 children: [
-                  Text(
-                    attendanceGame.placeAndStatusText,
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          attendanceGame.placeAndStatusText,
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        AttendanceMatchup(
+                          homeTeamCode: game.homeTeamCode,
+                          awayTeamCode: game.awayTeamCode,
+                          text: attendanceGame.matchupText,
+                          fontSize: 16,
+                          color: allowed || attended
+                              ? AppColors.textPrimary
+                              : AppColors.textMuted,
+                        ),
+                        if (trailing == null) ...[
+                          const SizedBox(height: 4),
+                          blockedText,
+                        ],
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  AttendanceMatchup(
-                    homeTeamCode: game.homeTeamCode,
-                    awayTeamCode: game.awayTeamCode,
-                    text: attendanceGame.matchupText,
-                  ),
+                  if (trailing != null) ...[
+                    const SizedBox(width: 12),
+                    trailing,
+                  ],
                 ],
               ),
             ),
-            const SizedBox(width: 12),
-            trailing,
-          ],
+          ),
         ),
-      ),
-    );
-  }
-}
-
-class _Message extends StatelessWidget {
-  const _Message(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 40),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.textMuted, fontSize: 14),
       ),
     );
   }

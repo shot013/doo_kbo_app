@@ -55,7 +55,7 @@ void main() {
     await harness.pump(tester, routes: _routes);
 
     expect(find.text('1경기'), findsOneWidget);
-    expect(find.text('마지막 11.26 (목) 잠실 · LG 5:3 두산'), findsOneWidget);
+    expect(find.text('마지막 11.26 (목) 잠실 · 두산 3:5 LG'), findsOneWidget);
 
     await tester.tap(find.text('1경기'));
     await tester.pumpAndSettle();
