@@ -15,6 +15,7 @@ void main() {
     expect(team.rankText, '4위 · 게임차 11.0');
     expect(_team('LG', 1).rankText, '1위');
     expect(team.recordText, '64승 41패 3무');
+    expect(team.winLossText, '64승 41패');
     expect(team.winRateText, '.610');
     expect(team.battingAverageText, '.279');
     expect(team.rankLabel, '4위');
