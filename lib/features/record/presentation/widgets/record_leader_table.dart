@@ -1,23 +1,28 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/hero_colors.dart';
 import '../../../../core/widgets/team_logo.dart';
 import '../../../player/presentation/screens/player_detail_screen.dart';
 
-/// 기록 표의 숫자 칸 하나. [flex]는 선수 칸(20)에 대한 비율이다.
+/// 기록 표의 숫자 칸 하나. [width]는 보통 글자, [largeWidth]는 글자 크게일 때
+/// 너비다. 첫 칸이 순위 기준 기록이라 크고 굵게, 나머지는 흐리게 쓴다.
 class RecordColumn {
-  const RecordColumn({required this.label, required this.flex});
+  const RecordColumn({
+    required this.label,
+    required this.width,
+    required this.largeWidth,
+  });
 
   final String label;
-  final int flex;
+  final double width;
+  final double largeWidth;
 }
 
-/// 기록 표의 선수 줄 하나. [values]는 [RecordColumn] 순서대로 화면에 보일 값,
-/// [valueSemantics]는 화면 읽어 주기용 값(예: `타율 .352`)이다.
 class RecordLeaderRow {
   const RecordLeaderRow({
     required this.rank,
@@ -50,9 +55,10 @@ class RecordLeaderRow {
 
 const recordNoDetailMessage = '이 선수의 상세 기록은 아직 준비되지 않았어요';
 
-/// 타자·투수 기록 표 (KAN-130, 예상도 06-spec). 줄 끝 화살표 + 줄 구분선 +
-/// 눌림 반응은 순위표와 같고, 선수 상세가 없는 줄은 화살표 없이 스낵바로 알린다.
-/// 순위와 숫자 칸은 표 전체가 같은 글자 크기를 쓰고, 넘치면 함께 줄인다.
+/// 타자·투수 기록 표 (KAN-179 B9, 예상도 full/06 records-*). 흰 카드 안에 머리글
+/// 줄과 선수 줄(순위, 로고, 이름·팀, 기록 칸, 줄 끝 화살표). 1~3위 순위는 강조색.
+/// 선수 상세가 없는 줄은 화살표 없이 스낵바로 알린다(KAN-130). 글자 크게에서는
+/// 로고를 숨기고 칸을 줄이며, 넘치는 숫자는 칸 안에서 줄인다.
 class RecordLeaderTable extends StatefulWidget {
   const RecordLeaderTable({
     super.key,
@@ -63,25 +69,11 @@ class RecordLeaderTable extends StatefulWidget {
   final List<RecordColumn> columns;
   final List<RecordLeaderRow> rows;
 
-  static const double rankWidth = 28;
-  static const double trailingWidth = 18;
-  static const int playerFlex = 20;
-  static const EdgeInsets rowPadding = EdgeInsets.fromLTRB(4, 10, 0, 10);
-  static const EdgeInsets headerPadding = EdgeInsets.only(left: 4);
+  static const double rankWidth = 26;
+  static double trailingWidth(bool large) => large ? 18 : 24;
 
-  /// 표 안 글자 확대 상한 (예상도 06-spec "큰 글자").
+  /// 표 안 글자 확대 상한.
   static const double maxTextScale = 1.3;
-
-  static const TextStyle headerStyle = TextStyle(
-    color: AppColors.textMuted,
-    fontSize: 13,
-    fontWeight: FontWeight.w600,
-  );
-
-  static const TextStyle cellStyle = TextStyle(
-    color: AppColors.textPrimary,
-    fontSize: 14,
-  );
 
   @override
   State<RecordLeaderTable> createState() => _RecordLeaderTableState();
@@ -98,13 +90,9 @@ class _RecordLeaderTableState extends State<RecordLeaderTable> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(
-            backgroundColor: AppColors.surfaceHigh,
             behavior: SnackBarBehavior.floating,
             duration: Duration(seconds: 4),
-            content: Text(
-              recordNoDetailMessage,
-              style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
-            ),
+            content: Text(recordNoDetailMessage),
           ),
         );
       return;
@@ -131,221 +119,208 @@ class _RecordLeaderTableState extends State<RecordLeaderTable> {
       ),
       'RecordLeaderRow.values/valueSemantics must match columns',
     );
+    final large = isLargeText(context);
+    final accent = HeroColors.of(context).accent;
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: RecordLeaderTable.maxTextScale,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final scaler = MediaQuery.textScalerOf(context);
-          // 화면에 그릴 글꼴(테마의 Pretendard)로 재야 칸에 맞는지 알 수 있다.
-          final defaultStyle = DefaultTextStyle.of(context).style;
-          final widths = recordColumnWidths(
-            tableWidth: constraints.maxWidth,
-            flexes: [for (final column in widget.columns) column.flex],
-          );
-          final headerStyle = _shrunk(
-            RecordLeaderTable.headerStyle,
-            recordFitScale(
-              columns: [
-                ['순위'],
-                for (final column in widget.columns) [column.label],
-              ],
-              widths: widths,
-              style: defaultStyle.merge(RecordLeaderTable.headerStyle),
-              textScaler: scaler,
-            ),
-          );
-          final cellStyle = _shrunk(
-            RecordLeaderTable.cellStyle,
-            recordFitScale(
-              columns: [
-                [for (final row in widget.rows) '${row.rank}'],
-                for (var i = 0; i < widget.columns.length; i++)
-                  [for (final row in widget.rows) row.values[i]],
-              ],
-              widths: widths,
-              style: defaultStyle.merge(RecordLeaderTable.cellStyle),
-              textScaler: scaler,
-            ),
-          );
-
-          return Column(
-            children: [
-              ExcludeSemantics(
-                child: Padding(
-                  padding: RecordLeaderTable.headerPadding,
-                  child: _buildRow(
-                    rank: _numberText('순위', headerStyle, TextAlign.start),
-                    player: const SizedBox.shrink(),
-                    values: [
-                      for (final column in widget.columns)
-                        _numberText(column.label, headerStyle),
-                    ],
-                    trailing: const SizedBox.shrink(),
-                  ),
-                ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ExcludeSemantics(child: _HeaderRow(columns: widget.columns)),
+          for (final (index, row) in widget.rows.indexed) ...[
+            if (index > 0)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: Divider(height: 1),
               ),
-              const Divider(color: AppColors.surfaceHigh, height: 16),
-              for (final row in widget.rows) ...[
-                Semantics(
-                  container: true,
-                  button: true,
-                  label: row.semanticsLabel,
-                  excludeSemantics: true,
-                  onTap: () => unawaited(_openPlayer(row)),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => unawaited(_openPlayer(row)),
-                      child: Padding(
-                        padding: RecordLeaderTable.rowPadding,
-                        child: _buildRow(
-                          rank: _numberText(
-                            '${row.rank}',
-                            cellStyle,
-                            TextAlign.start,
-                          ),
-                          player: _PlayerBadge(row: row),
-                          values: [
-                            for (final value in row.values)
-                              _numberText(value, cellStyle),
-                          ],
-                          trailing: row.playerId == null
-                              ? const SizedBox.shrink()
-                              : const Icon(
-                                  Icons.chevron_right,
-                                  color: AppColors.textMuted,
-                                  size: 18,
-                                ),
-                        ),
-                      ),
+            Semantics(
+              container: true,
+              button: true,
+              label: row.semanticsLabel,
+              excludeSemantics: true,
+              onTap: () => unawaited(_openPlayer(row)),
+              child: InkWell(
+                onTap: () => unawaited(_openPlayer(row)),
+                child: _Cells(
+                  columns: widget.columns,
+                  large: large,
+                  height: 56,
+                  rank: Text(
+                    '${row.rank}',
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: row.rank <= 3 ? accent : AppColors.textMuted,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
+                  player: _PlayerCell(row: row, large: large),
+                  values: [
+                    for (final (i, value) in row.values.indexed)
+                      Text(
+                        value,
+                        maxLines: 1,
+                        style: i == 0
+                            ? const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                              )
+                            : const TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 15,
+                              ),
+                      ),
+                  ],
+                  trailing: row.playerId == null
+                      ? const SizedBox.shrink()
+                      : const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.textFaint,
+                          size: 22,
+                        ),
                 ),
-                const Divider(color: AppColors.surfaceHigh, height: 1),
-              ],
-            ],
-          );
-        },
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
+}
 
-  Widget _buildRow({
-    required Widget rank,
-    required Widget player,
-    required List<Widget> values,
-    required Widget trailing,
-  }) {
-    return Row(
-      children: [
-        SizedBox(width: RecordLeaderTable.rankWidth, child: rank),
-        Expanded(flex: RecordLeaderTable.playerFlex, child: player),
-        for (var i = 0; i < widget.columns.length; i++)
-          Expanded(flex: widget.columns[i].flex, child: values[i]),
-        SizedBox(width: RecordLeaderTable.trailingWidth, child: trailing),
+class _HeaderRow extends StatelessWidget {
+  const _HeaderRow({required this.columns});
+
+  final List<RecordColumn> columns;
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(color: AppColors.textMuted, fontSize: 12);
+    return _Cells(
+      columns: columns,
+      large: isLargeText(context),
+      height: 36,
+      rank: const SizedBox.shrink(),
+      player: const Text('선수', style: style),
+      values: [
+        for (final (i, column) in columns.indexed)
+          Text(
+            column.label,
+            maxLines: 1,
+            style: i == 0
+                ? style.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  )
+                : style,
+          ),
       ],
-    );
-  }
-
-  static TextStyle _shrunk(TextStyle style, double scale) =>
-      scale >= 1 ? style : style.copyWith(fontSize: style.fontSize! * scale);
-
-  static Widget _numberText(
-    String text,
-    TextStyle style, [
-    TextAlign align = TextAlign.center,
-  ]) {
-    return Text(
-      text,
-      style: style,
-      textAlign: align,
-      maxLines: 1,
-      softWrap: false,
-      overflow: TextOverflow.clip,
+      trailing: const SizedBox.shrink(),
     );
   }
 }
 
-/// 순위 칸과 숫자 칸의 너비(dp). 첫 값이 순위 칸이고 나머지는 [flexes] 순서다.
-@visibleForTesting
-List<double> recordColumnWidths({
-  required double tableWidth,
-  required List<int> flexes,
-}) {
-  final flexible =
-      tableWidth -
-      RecordLeaderTable.rowPadding.horizontal -
-      RecordLeaderTable.rankWidth -
-      RecordLeaderTable.trailingWidth;
-  final unit =
-      math.max(0.0, flexible) /
-      (RecordLeaderTable.playerFlex + flexes.fold<int>(0, (a, b) => a + b));
-  return [RecordLeaderTable.rankWidth, for (final flex in flexes) flex * unit];
-}
+/// 한 줄의 칸 배치. 머리글 줄과 선수 줄이 같은 너비를 쓴다.
+class _Cells extends StatelessWidget {
+  const _Cells({
+    required this.columns,
+    required this.large,
+    required this.height,
+    required this.rank,
+    required this.player,
+    required this.values,
+    required this.trailing,
+  });
 
-/// [columns]의 모든 글자가 [widths] 칸에 한 줄로 들어가도록 표 전체에 함께 쓸
-/// 글자 크기 배율(1 이하). 칸마다 따로 줄이지 않고 가장 빽빽한 칸에 맞춘다.
-@visibleForTesting
-double recordFitScale({
-  required List<List<String>> columns,
-  required List<double> widths,
-  required TextStyle style,
-  required TextScaler textScaler,
-}) {
-  var scale = 1.0;
-  for (var i = 0; i < columns.length; i++) {
-    for (final text in columns[i]) {
-      final painter = TextPainter(
-        text: TextSpan(text: text, style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: textScaler,
-        maxLines: 1,
-      )..layout();
-      final textWidth = painter.width;
-      painter.dispose();
-      if (textWidth > widths[i] && textWidth > 0) {
-        // 반올림 오차로 마지막 글자가 잘리지 않게 조금 더 줄인다.
-        scale = math.min(scale, widths[i] / textWidth * 0.98);
-      }
-    }
+  final List<RecordColumn> columns;
+  final bool large;
+  final double height;
+  final Widget rank;
+  final Widget player;
+  final List<Widget> values;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 16, right: 8),
+      child: SizedBox(
+        height: height,
+        child: Row(
+          children: [
+            SizedBox(
+              width: RecordLeaderTable.rankWidth,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: rank,
+              ),
+            ),
+            Expanded(child: player),
+            for (final (i, column) in columns.indexed) ...[
+              // 글자 크게에서는 칸을 줄인 만큼 숫자끼리 붙지 않게 띄운다.
+              if (large && i > 0) const SizedBox(width: 6),
+              SizedBox(
+                width: large ? column.largeWidth : column.width,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: values[i],
+                ),
+              ),
+            ],
+            SizedBox(
+              width: RecordLeaderTable.trailingWidth(large),
+              child: Align(alignment: Alignment.centerRight, child: trailing),
+            ),
+          ],
+        ),
+      ),
+    );
   }
-  return scale;
 }
 
-class _PlayerBadge extends StatelessWidget {
-  const _PlayerBadge({required this.row});
+/// 로고와 이름·팀 두 줄. 글자 크게에서는 로고를 숨긴다.
+class _PlayerCell extends StatelessWidget {
+  const _PlayerCell({required this.row, required this.large});
 
   final RecordLeaderRow row;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        TeamLogo(teamCode: row.teamCode, size: 24),
-        const SizedBox(width: 8),
-        Flexible(
+        if (!large) ...[
+          TeamLogo(teamCode: row.teamCode, size: 26),
+          const SizedBox(width: 10),
+        ],
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
                 row.playerName,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 14,
-                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  height: 1.25,
+                ),
               ),
               Text(
                 row.teamName,
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 11,
-                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 12,
+                  height: 1.25,
+                ),
               ),
             ],
           ),

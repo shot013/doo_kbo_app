@@ -9,9 +9,9 @@ class BatterRecordTable extends StatelessWidget {
   final List<BatterRecord> records;
 
   static const List<RecordColumn> columns = [
-    RecordColumn(label: '타율', flex: 10),
-    RecordColumn(label: '홈런', flex: 10),
-    RecordColumn(label: '타점', flex: 10),
+    RecordColumn(label: '타율', width: 62, largeWidth: 56),
+    RecordColumn(label: '홈런', width: 42, largeWidth: 36),
+    RecordColumn(label: '타점', width: 42, largeWidth: 36),
   ];
 
   @override
@@ -25,7 +25,7 @@ class BatterRecordTable extends StatelessWidget {
             playerId: record.playerId,
             playerName: record.playerName,
             teamCode: record.teamCode,
-            teamName: record.teamName,
+            teamName: record.teamVisibleName,
             values: [record.avg, '${record.homeRuns}', '${record.rbi}'],
             valueSemantics: [
               '타율 ${record.avg}',

@@ -90,8 +90,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/records',
                 name: 'records',
-                builder: (context, state) =>
-                    const _LegacyTabPadding(child: RecordSection()),
+                builder: (context, state) => const RecordSection(),
               ),
             ],
           ),
@@ -100,8 +99,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/players',
                 name: 'players',
-                builder: (context, state) =>
-                    const _LegacyTabPadding(child: PlayerSection()),
+                builder: (context, state) => const PlayerSection(),
               ),
             ],
           ),
