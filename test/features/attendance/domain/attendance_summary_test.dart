@@ -43,10 +43,11 @@ void main() {
 
       expect(summary.countText, '6경기');
       expect(summary.wins, 1);
-      // g2, g6 모두 LG 5:3 두산.
+      // g2, g6 모두 두산 3:5 LG.
       expect(summary.losses, 2);
       expect(summary.winRateText, '.333');
       expect(summary.winRateCaption, '1승 2패');
+      expect(summary.heroCaption, '직관 승률 · 1승 2패');
     });
 
     test('counts each stadium once in first-seen order', () {
@@ -54,22 +55,23 @@ void main() {
 
       expect(summary.stadiums, ['잠실', '대전', '수원']);
       expect(summary.stadiumCountText, '3곳');
-      expect(summary.stadiumCaption, '잠실 · 대전 · 수원');
+      expect(summary.heroStadiumLine, '구장 3곳 · 잠실, 대전, 수원');
     });
 
-    test('shortens the stadium caption after three', () {
+    test('shortens the hero stadium line after three', () {
       final summary = AttendanceSummary.of([
         for (final (i, stadium) in ['잠실', '대전', '수원', '사직', '문학'].indexed)
           _record('$i', attendanceGame('g$i', stadium: stadium)),
       ], favoriteTeamCode: null);
 
-      expect(summary.stadiumCaption, '잠실 · 대전 · 수원 외 2');
+      expect(summary.heroStadiumLine, '구장 5곳 · 잠실, 대전, 수원 외 2');
     });
 
     test('shows a dash without a favorite team or its games', () {
       final none = AttendanceSummary.of(records, favoriteTeamCode: null);
       expect(none.winRateText, '-');
       expect(none.winRateCaption, 'MY팀을 고르면 보여요');
+      expect(none.heroCaption, '직관 승률 · MY팀을 고르면 보여요');
 
       final otherTeam = AttendanceSummary.of(records, favoriteTeamCode: 'NC');
       expect(otherTeam.winRateText, '-');
@@ -123,5 +125,17 @@ void main() {
       expect(list.defaultSeasonYear(2027), 2026);
       expect(AttendanceList(const []).defaultSeasonYear(2027), 2027);
     });
+  });
+
+  test('no stadium line without stadiums, result codes for the badge', () {
+    final summary = AttendanceSummary.of([
+      _record('a', attendanceGame('g1', stadium: null)),
+    ], favoriteTeamCode: null);
+    expect(summary.heroStadiumLine, isNull);
+
+    expect(AttendanceBadge.win.resultCode, 'W');
+    expect(AttendanceBadge.loss.resultCode, 'L');
+    expect(AttendanceBadge.draw.resultCode, 'D');
+    expect(AttendanceBadge.cancelled.resultCode, isNull);
   });
 }

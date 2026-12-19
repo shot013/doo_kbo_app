@@ -20,8 +20,13 @@ enum AttendanceBadge {
 
   final String label;
 
-  /// 원형 배지(승·패·무)인지, 글자 배지인지.
-  bool get isResult => this == win || this == loss || this == draw;
+  /// 승패 칸 결과 코드(`W`/`L`/`D`, 최근 경기 칸과 같은 모양). 결과가 아니면 null.
+  String? get resultCode => switch (this) {
+    win => 'W',
+    loss => 'L',
+    draw => 'D',
+    _ => null,
+  };
 }
 
 /// 기록을 처음 만든 화면 (정책서 6.3 `source`).
@@ -92,10 +97,11 @@ class AttendanceGame extends Equatable {
   bool get _hasScore =>
       status == GameStatus.finished && homeScore != null && awayScore != null;
 
-  /// 예: `LG 5:3 두산`. 끝나지 않았거나 취소된 경기는 `LG vs 두산`.
+  /// 원정·홈 순서 (KAN-179 예상도 myAttendance). 예: `두산 3:5 LG`.
+  /// 끝나지 않았거나 취소된 경기는 `두산 vs LG`.
   String get matchupText {
-    final score = _hasScore ? '$homeScore:$awayScore' : 'vs';
-    return '$homeTeamVisibleName $score $awayTeamVisibleName';
+    final score = _hasScore ? '$awayScore:$homeScore' : 'vs';
+    return '$awayTeamVisibleName $score $homeTeamVisibleName';
   }
 
   /// 경기 추가 카드 윗줄. 예: `잠실 · 경기 종료`

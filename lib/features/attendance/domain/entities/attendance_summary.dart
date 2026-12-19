@@ -88,14 +88,22 @@ class AttendanceSummary extends Equatable {
   String visitLine(String lastVisit) =>
       stadiums.isEmpty ? lastVisit : '다녀온 구장 $stadiumCountText · $lastVisit';
 
+  /// 나의 직관 위쪽 면 큰 승률 위 글자. 예: `직관 승률 · 5승 3패`,
+  /// MY팀이 없으면 `직관 승률 · MY팀을 고르면 보여요` (KAN-179 예상도 myAttendance).
+  String get heroCaption => '직관 승률 · $winRateCaption';
+
+  /// 위쪽 면 오른쪽 둘째 줄. 예: `구장 3곳 · 잠실, 문학, 수원`(최근에 간 순),
+  /// 넷 이상이면 `… 외 N`. 구장을 모르면 null.
+  String? get heroStadiumLine {
+    if (stadiums.isEmpty) return null;
+    final names = stadiums.length <= 3
+        ? stadiums.join(', ')
+        : '${stadiums.take(3).join(', ')} 외 ${stadiums.length - 3}';
+    return '구장 $stadiumCountText · $names';
+  }
+
   /// 예: `3곳`
   String get stadiumCountText => '${stadiums.length}곳';
-
-  /// 구장 칸 아랫줄. 예: `잠실 · 대전 · 수원`. 넷 이상이면 앞의 셋과 `외 N`.
-  String get stadiumCaption {
-    if (stadiums.length <= 3) return stadiums.join(' · ');
-    return '${stadiums.take(3).join(' · ')} 외 ${stadiums.length - 3}';
-  }
 
   @override
   List<Object?> get props => [count, wins, losses, hasFavoriteTeam, stadiums];

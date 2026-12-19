@@ -62,8 +62,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: MyAttendanceScreen.routePath,
                 name: MyAttendanceScreen.routeName,
-                builder: (context, state) =>
-                    const _LegacyTabPadding(child: MyAttendanceScreen()),
+                builder: (context, state) => const MyAttendanceScreen(),
                 routes: [
                   // 경기 추가는 하단 탭 없이 전체 화면으로 연다.
                   GoRoute(
@@ -244,21 +243,6 @@ class _CrashlyticsBreadcrumbObserver extends NavigatorObserver {
   }) {
     FirebaseCrashlytics.instance.log(
       'nav $action: ${from?.settings.name ?? '(none)'} -> ${to?.settings.name ?? '(none)'}',
-    );
-  }
-}
-
-/// 위쪽 면으로 아직 옮기지 않은 탭의 바깥 여백 (KAN-179 개편 중에만 쓴다).
-class _LegacyTabPadding extends StatelessWidget {
-  const _LegacyTabPadding({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      child: child,
     );
   }
 }

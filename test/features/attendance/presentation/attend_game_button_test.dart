@@ -70,7 +70,7 @@ void main() {
         .single;
     expect(record.gameId, '20261126OBLG0');
     expect(record.source, AttendanceRecordSource.summary);
-    expect(record.matchupText, 'LG 5:3 두산');
+    expect(record.matchupText, '두산 3:5 LG');
 
     await tester.tap(find.text('직관한 경기예요'));
     await tester.pumpAndSettle();

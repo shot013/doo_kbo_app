@@ -98,7 +98,9 @@ class HeroOverlap extends StatelessWidget {
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     required this.title,
+    this.count,
     this.trailing,
+    this.trailingIcon,
     this.onTrailingTap,
     this.emphasize = false,
     this.padding = const EdgeInsets.fromLTRB(20, 20, 20, 10),
@@ -106,6 +108,12 @@ class SectionHeader extends StatelessWidget {
   });
 
   final String title;
+
+  /// 제목 옆 흐린 숫자. 예: `직관한 경기 8`의 `8`.
+  final String? count;
+
+  /// 오른쪽 글자 앞 아이콘 (누르는 버튼일 때만). 예: `+ 경기 추가`.
+  final IconData? trailingIcon;
 
   /// 오른쪽 글자. [onTrailingTap]이 있으면 강조색 버튼, 없으면 보조 글자.
   final String? trailing;
@@ -126,8 +134,20 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(
-                title,
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: title),
+                    if (count case final count?)
+                      TextSpan(
+                        text: ' $count',
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                  ],
+                ),
                 style: AppText.sectionTitle.copyWith(
                   color: AppColors.textPrimary,
                 ),
@@ -154,13 +174,22 @@ class SectionHeader extends StatelessWidget {
                         horizontal: 4,
                         vertical: 4,
                       ),
-                      child: Text(
-                        trailingText,
-                        style: TextStyle(
-                          color: hero.accent,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (trailingIcon case final icon?) ...[
+                            Icon(icon, size: 18, color: hero.accent),
+                            const SizedBox(width: 2),
+                          ],
+                          Text(
+                            trailingText,
+                            style: TextStyle(
+                              color: hero.accent,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
