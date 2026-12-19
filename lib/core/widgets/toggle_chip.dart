@@ -83,6 +83,7 @@ class SegmentedTabs extends StatelessWidget {
     required this.labels,
     required this.selected,
     required this.onSelect,
+    this.onHero = false,
     super.key,
   });
 
@@ -90,13 +91,18 @@ class SegmentedTabs extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelect;
 
+  /// 위쪽 면 위 모양(기록 탭 타자·투수): 반투명 바탕, 고른 칸은 흰 바탕에 진한
+  /// 글자, 아닌 칸은 위쪽 면 글자색. 글자는 15.
+  final bool onHero;
+
   @override
   Widget build(BuildContext context) {
+    final hero = HeroColors.of(context);
     return Container(
       height: 44,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.track,
+        color: onHero ? hero.glass : AppColors.track,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -116,13 +122,15 @@ class SegmentedTabs extends StatelessWidget {
                         ? BoxDecoration(
                             color: AppColors.surface,
                             borderRadius: BorderRadius.circular(10),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: AppColors.segmentShadow,
-                                blurRadius: 6,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
+                            boxShadow: onHero
+                                ? null
+                                : const [
+                                    BoxShadow(
+                                      color: AppColors.segmentShadow,
+                                      blurRadius: 6,
+                                      offset: Offset(0, 2),
+                                    ),
+                                  ],
                           )
                         : null,
                     child: Text(
@@ -130,13 +138,13 @@ class SegmentedTabs extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: onHero ? 15 : 14,
                         fontWeight: i == selected
-                            ? FontWeight.w700
+                            ? (onHero ? FontWeight.w800 : FontWeight.w700)
                             : FontWeight.w500,
                         color: i == selected
                             ? AppColors.textPrimary
-                            : AppColors.textMuted,
+                            : (onHero ? hero.onHero : AppColors.textMuted),
                       ),
                     ),
                   ),

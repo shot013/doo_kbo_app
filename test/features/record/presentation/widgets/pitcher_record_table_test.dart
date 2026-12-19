@@ -39,7 +39,7 @@ void main() {
       ),
     );
 
-    expect(find.text('순위'), findsOneWidget);
+    expect(find.text('선수'), findsOneWidget);
     expect(find.byType(InkWell), findsNothing);
   });
 }
