@@ -31,3 +31,17 @@ const List<KboTeam> kKboTeams = [
   KboTeam('SK', 'SSG 랜더스'),
   KboTeam('WO', '키움 히어로즈'),
 ];
+
+/// MY팀을 고르는 칸(홈, MY팀 시트)의 팀 순서 (KAN-179 리뷰 반영 규칙).
+const List<String> kMyTeamPickOrder = [
+  'LG',
+  'OB',
+  'HT',
+  'SS',
+  'LT',
+  'HH',
+  'SK',
+  'NC',
+  'KT',
+  'WO',
+];

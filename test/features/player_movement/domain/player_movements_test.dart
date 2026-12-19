@@ -109,6 +109,7 @@ void main() {
   });
 
   test('header shows the season, the last scrape date and the order', () {
+    expect(data.updatedText, endsWith(' 업데이트'));
     expect(data.headerText, startsWith('2027 시즌 대비 · 12.01'));
     expect(data.headerText, endsWith(' · 최근 날짜순'));
   });
@@ -127,6 +128,10 @@ void main() {
       expect(m('16-rehab').typeLabel, '치료·재활');
       expect(m('15-reg').tone, MovementTone.incoming);
       expect(m('16-rehab').tone, MovementTone.neutral);
+      expect(m('10-out').tone, MovementTone.outgoing);
+      expect(m('11-out').tone, MovementTone.outgoing);
+      expect(m('13-out').tone, MovementTone.neutral);
+      expect(m('12-stay').tone, MovementTone.stay);
       expect(m('17-fae').typeLabel, 'FA 자격');
       expect(m('17-fae').tone, MovementTone.faEligible);
       expect(m('17-fae').counted, isFalse);

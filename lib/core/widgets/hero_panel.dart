@@ -100,7 +100,8 @@ class SectionHeader extends StatelessWidget {
     required this.title,
     this.trailing,
     this.onTrailingTap,
-    this.padding = const EdgeInsets.fromLTRB(20, 24, 20, 10),
+    this.emphasize = false,
+    this.padding = const EdgeInsets.fromLTRB(20, 20, 20, 10),
     super.key,
   });
 
@@ -109,6 +110,9 @@ class SectionHeader extends StatelessWidget {
   /// 오른쪽 글자. [onTrailingTap]이 있으면 강조색 버튼, 없으면 보조 글자.
   final String? trailing;
   final VoidCallback? onTrailingTap;
+
+  /// 누르는 동작이 없어도 오른쪽 글자를 강조색으로 (예: `경기 4`).
+  final bool emphasize;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -134,7 +138,13 @@ class SectionHeader extends StatelessWidget {
             onTrailingTap == null
                 ? Text(
                     trailingText,
-                    style: AppText.caption.copyWith(color: AppColors.textMuted),
+                    style: emphasize
+                        ? TextStyle(
+                            color: hero.accent,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          )
+                        : AppText.caption.copyWith(color: AppColors.textMuted),
                   )
                 : InkWell(
                     onTap: onTrailingTap,

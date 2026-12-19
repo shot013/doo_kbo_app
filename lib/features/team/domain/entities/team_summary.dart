@@ -47,6 +47,21 @@ class TeamSummary extends Equatable {
   /// 예: `.262`
   String get battingAverageText => trimLeadingZero(battingAverage);
 
+  /// 예: `1위`
+  String get rankLabel => '$rank위';
+
+  /// 비시즌 홈 위쪽 면의 결산 한 줄 (KAN-179 예상도 offDec). 예:
+  /// `승률 .603 · 팀 타율 .278 · 평균자책 3.79 · 득점 788`
+  String get reviewStatsLine => '$reviewShortStatsLine · 득점 $runsScored';
+
+  /// 개막 준비 홈의 결산 줄 둘째 줄 (예상도 offJan). 예:
+  /// `승률 .603 · 팀 타율 .278 · 평균자책 3.79`
+  String get reviewShortStatsLine =>
+      '승률 $winRateText · 팀 타율 $battingAverageText · 평균자책 $era';
+
+  /// 개막 준비 홈의 결산 줄 첫 줄. 예: `1위 · 85승 56패 3무`
+  String get reviewTitle => '$rankLabel · $recordText';
+
   /// 예: `4위 · 게임차 11.0`. 게임차가 없거나 0이면 순위만.
   String get rankText {
     final gb = gamesBehind.trim();

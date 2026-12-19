@@ -1,38 +1,31 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/status_badge.dart';
 import '../../../../core/widgets/team_logo.dart';
 import '../../domain/entities/player_movement.dart';
 
-/// `FA 영입`, `트레이드` 같은 구분 배지.
+/// `FA 영입`, `트레이드` 같은 구분 배지. 색은 들어옴 파랑, 남음 초록, 다른
+/// 팀으로 나감 노랑, 그 밖 회색, FA 자격 강조색 (KAN-179 리뷰 1차 반영 규칙).
+/// 어느 팀 기준도 아닌 전체 보기([neutral])는 종류만 회색으로 보인다.
 class MovementBadge extends StatelessWidget {
-  const MovementBadge(this.movement, {super.key});
+  const MovementBadge(this.movement, {this.neutral = false, super.key});
 
   final PlayerMovement movement;
+  final bool neutral;
 
   @override
   Widget build(BuildContext context) {
-    final (color, background) = switch (movement.tone) {
-      MovementTone.incoming => (AppColors.accent, AppColors.accentSoft),
-      MovementTone.stay => (AppColors.retain, AppColors.retainSoft),
-      MovementTone.faEligible => (AppColors.info, AppColors.infoSoft),
-      MovementTone.neutral => (AppColors.textMutedOnTint, AppColors.mutedSoft),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        movement.typeLabel,
-        style: TextStyle(
-          color: color,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
+    final tone = neutral && !movement.isFaEligible
+        ? BadgeTone.gray
+        : switch (movement.tone) {
+            MovementTone.incoming => BadgeTone.blue,
+            MovementTone.stay => BadgeTone.green,
+            MovementTone.outgoing => BadgeTone.amber,
+            MovementTone.faEligible => BadgeTone.accent,
+            MovementTone.neutral => BadgeTone.gray,
+          };
+    return StatusBadge(label: movement.typeLabel, tone: tone);
   }
 }
 
@@ -59,7 +52,7 @@ class MovementRow extends StatelessWidget {
             TeamLogo(teamCode: movement.teamCode, size: 28),
             const SizedBox(width: 10),
           ],
-          MovementBadge(movement),
+          MovementBadge(movement, neutral: showTeamLogo),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

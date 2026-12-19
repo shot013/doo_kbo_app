@@ -45,3 +45,44 @@ class AppCard extends StatelessWidget {
     );
   }
 }
+
+/// 줄 목록 카드: [AppCard] 모양에 줄 사이 구분선(좌우 16 안쪽). 줄은 각자 누르는
+/// 동작을 가질 수 있다.
+class AppListCard extends StatelessWidget {
+  const AppListCard({
+    required this.children,
+    this.margin = const EdgeInsets.symmetric(horizontal: 16),
+    super.key,
+  });
+
+  final List<Widget> children;
+  final EdgeInsetsGeometry margin;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: margin,
+      child: Container(
+        width: double.infinity,
+        decoration: AppCard.decoration,
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, child) in children.indexed) ...[
+                if (index > 0)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Divider(height: 1),
+                  ),
+                child,
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

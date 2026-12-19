@@ -231,10 +231,16 @@ class AttendanceRecord extends Equatable {
   /// 예: `목`
   String get weekdayText => koreanWeekday(gameDate);
 
-  /// HOME 카드 둘째 줄. 예: `마지막 직관 11.26 (목) 잠실 · LG 5:3 두산`
+  /// 홈 나의 직관 둘째 줄. 예: `마지막 11.26 (목) 잠실 · LG 5:3 두산` (KAN-179).
   String get lastAttendanceText {
     final place = stadium == null ? '' : ' $stadium';
-    return '마지막 직관 $monthDayText ($weekdayText)$place · $matchupText';
+    return '마지막 $monthDayText ($weekdayText)$place · $matchupText';
+  }
+
+  /// 비시즌 홈 나의 직관 둘째 줄의 끝. 예: `마지막 10.31 (토) 잠실` (KAN-179).
+  String get lastVisitText {
+    final place = stadium == null ? '' : ' $stadium';
+    return '마지막 $monthDayText ($weekdayText)$place';
   }
 
   /// 배지. 끝나지 않았거나 취소·연기된 경기는 상태를, 끝난 경기는 MY팀 경기일

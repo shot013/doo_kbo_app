@@ -117,18 +117,17 @@ class Game extends Equatable {
     return '${_kstTime(updatedAt)} 기준';
   }
 
-  /// 다음 경기 줄 (KAN-153 B3). 예: `04.21 (화) 18:30 · 문학 · SSG전`.
+  /// 다음 경기 줄 (KAN-153 B3). 예: `04.21 (화) 18:30 · 문학 SSG전` (KAN-179 예상도).
   /// [teamCode]의 상대 팀을 적는다. 구장이 없으면 뺀다.
   String nextGameLabel(String teamCode) {
     final opponent = homeTeamCode == teamCode
         ? awayTeamVisibleName
         : homeTeamVisibleName;
     final stadium = this.stadium;
-    return [
-      '${monthDayWithWeekday(gameDate)} $startTimeLabel',
-      if (stadium != null && stadium.isNotEmpty) stadium,
-      '$opponent전',
-    ].join(' · ');
+    final place = stadium == null || stadium.isEmpty
+        ? '$opponent전'
+        : '$stadium $opponent전';
+    return '${monthDayWithWeekday(gameDate)} $startTimeLabel · $place';
   }
 
   static String _kstTime(DateTime time) {

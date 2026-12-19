@@ -62,6 +62,27 @@ class GameResult extends Equatable {
     return pitchers.where((pitcher) => pitcher.teamCode == teamCode).toList();
   }
 
+  /// 홈 어제 결과 줄의 결정 투수. 예: `승 임찬규 · 패 곽빈 · 세 유영찬`.
+  /// 홀드는 적지 않는다. 없으면 빈 문자열.
+  String get decisionsLabel {
+    String? find(PitcherDecisionType type, String prefix) {
+      for (final pitcher in pitchers) {
+        if (pitcher.decision == type) return '$prefix ${pitcher.playerName}';
+      }
+      return null;
+    }
+
+    return [
+      find(PitcherDecisionType.win, '승'),
+      find(PitcherDecisionType.loss, '패'),
+      find(PitcherDecisionType.save, '세'),
+    ].nonNulls.join(' · ');
+  }
+
+  /// 홈 어제 결과 줄의 점수. 예: `두산 3 : 5 LG` (원정 먼저).
+  String get scoreLineLabel =>
+      '$awayTeamVisibleName $awayScore : $homeScore $homeTeamVisibleName';
+
   /// 경기 요약 점수 카드에 쓰는 팀별 승·패 투수. 예: `승 김직관`. 없으면 null.
   String? winLossPitcherLabel(String teamCode) {
     for (final pitcher in getPitchersByTeam(teamCode)) {

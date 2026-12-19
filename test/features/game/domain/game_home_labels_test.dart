@@ -100,8 +100,8 @@ void main() {
         home: 'SS',
         homeName: 'SSG 랜더스',
       );
-      expect(game.nextGameLabel('LG'), '04.21 (화) 18:30 · 문학 · SSG전');
-      expect(game.nextGameLabel('SS'), '04.21 (화) 18:30 · 문학 · LG전');
+      expect(game.nextGameLabel('LG'), '04.21 (화) 18:30 · 문학 SSG전');
+      expect(game.nextGameLabel('SS'), '04.21 (화) 18:30 · 문학 LG전');
     });
 
     test('leaves out a missing stadium', () {

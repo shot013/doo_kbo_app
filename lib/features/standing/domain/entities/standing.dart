@@ -38,6 +38,13 @@ class Standing extends Equatable {
   /// toUpperCase()를 적용한다 (한글은 대소문자 개념이 없어 영향 없음).
   String get teamVisibleName => teamName.split(' ').first.toUpperCase();
 
+  /// 홈 위쪽 면의 게임차. 예: `1.5경기 차` (KAN-179 B1). 1위이거나 값이 없으면 null.
+  String? get gamesBehindShortLabel {
+    final label = gamesBehindLabel;
+    if (label == null) return null;
+    return '${gamesBehind!.trim()}경기 차';
+  }
+
   /// MY팀 카드의 게임차 (KAN-153 B1). 1위이거나 값이 없으면 null.
   String? get gamesBehindLabel {
     final gb = gamesBehind?.trim() ?? '';

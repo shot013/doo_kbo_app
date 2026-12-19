@@ -19,7 +19,7 @@ class _FakeNetworkInfo implements NetworkInfo {
 
 void main() {
   testWidgets(
-    'shows the best performer and pitcher decisions for the latest result',
+    'shows one line per result with the score and pitcher decisions',
     (tester) async {
       await tester.pumpWidget(
         ProviderScope(
@@ -32,13 +32,15 @@ void main() {
           child: const MaterialApp(home: Scaffold(body: RecentGameSection())),
         ),
       );
+      // 더미 결과는 잠시 뒤에 온다.
+      await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('최근 경기 결과'), findsOneWidget);
-      expect(find.text('베스트 활약'), findsOneWidget);
-      expect(find.textContaining('김민석'), findsOneWidget);
-      expect(find.textContaining('이민호'), findsOneWidget);
-      expect(find.byType(TeamLogo), findsNWidgets(3));
+      expect(find.text('최근 경기 결과'), findsOneWidget);
+      // 예상도대로 베스트 활약 줄은 두지 않는다 (KAN-179).
+      expect(find.text('베스트 활약'), findsNothing);
+      expect(find.textContaining('승 이민호'), findsOneWidget);
+      expect(find.byType(TeamLogo), findsOneWidget);
     },
   );
 
@@ -74,8 +76,8 @@ void main() {
     );
 
     expect(find.text('04.17 (금)'), findsOneWidget);
-    final nc = tester.getTopLeft(find.text('NC')).dy;
-    final hh = tester.getTopLeft(find.text('한화')).dy;
+    final nc = tester.getTopLeft(find.textContaining('NC')).dy;
+    final hh = tester.getTopLeft(find.textContaining('한화')).dy;
     expect(nc, lessThan(hh));
   });
 }
