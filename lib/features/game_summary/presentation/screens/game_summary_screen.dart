@@ -48,7 +48,6 @@ class GameSummaryScreen extends ConsumerWidget {
     final gameList = SummaryGameList(
       resultsAsync.value ?? const [],
       favoriteTeamCode: favoriteTeamCode,
-      isRecent: date == null,
     );
 
     return Scaffold(
@@ -192,9 +191,7 @@ class _Score extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     FontWeight scoreWeight(String teamCode) =>
-        game.winnerTeamCode != null && !game.isWinner(teamCode)
-        ? FontWeight.w500
-        : FontWeight.w900;
+        game.isLoser(teamCode) ? FontWeight.w500 : FontWeight.w900;
     return Column(
       children: [
         Padding(
@@ -204,7 +201,7 @@ class _Score extends StatelessWidget {
               _ScoreTeam(
                 teamCode: game.awayTeamCode,
                 name: game.awayTeamVisibleName,
-                winner: game.isWinner(game.awayTeamCode),
+                loser: game.isLoser(game.awayTeamCode),
               ),
               Expanded(
                 child: Text.rich(
@@ -241,7 +238,7 @@ class _Score extends StatelessWidget {
               _ScoreTeam(
                 teamCode: game.homeTeamCode,
                 name: game.homeTeamVisibleName,
-                winner: game.isWinner(game.homeTeamCode),
+                loser: game.isLoser(game.homeTeamCode),
               ),
             ],
           ),
@@ -264,12 +261,12 @@ class _ScoreTeam extends StatelessWidget {
   const _ScoreTeam({
     required this.teamCode,
     required this.name,
-    required this.winner,
+    required this.loser,
   });
 
   final String teamCode;
   final String name;
-  final bool winner;
+  final bool loser;
 
   @override
   Widget build(BuildContext context) {
@@ -285,7 +282,7 @@ class _ScoreTeam extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 14,
-              fontWeight: winner ? FontWeight.w700 : FontWeight.w400,
+              fontWeight: loser ? FontWeight.w400 : FontWeight.w700,
             ),
           ),
         ],
@@ -304,13 +301,10 @@ class _HeroLineScoreSlot extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summaryAsync = ref.watch(gameSummaryProvider(game.gameId));
-    return switch (summaryAsync) {
-      AsyncData(:final value) => HeroLineScore(
-        lineScore: value.lineScore,
-        game: game,
-      ),
-      AsyncError() => const SizedBox.shrink(),
-      _ => Container(
+    return summaryAsync.when(
+      data: (summary) =>
+          HeroLineScore(lineScore: summary.lineScore, game: game),
+      loading: () => Container(
         height: 92,
         margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
         decoration: BoxDecoration(
@@ -318,7 +312,8 @@ class _HeroLineScoreSlot extends ConsumerWidget {
           borderRadius: BorderRadius.circular(16),
         ),
       ),
-    };
+      error: (error, stackTrace) => const SizedBox.shrink(),
+    );
   }
 }
 

@@ -87,8 +87,15 @@ class HeroLineScore extends StatelessWidget {
                         ]),
                         for (final team in teams)
                           _row(_rowHeight, [
-                            for (final value in team.inningCells(count))
-                              _cell(value, cellWidth, _inningStyle(value)),
+                            for (final (index, value)
+                                in team.inningCells(count).indexed)
+                              _cell(
+                                value,
+                                cellWidth,
+                                _inningStyle(
+                                  scored: team.runsInInning(index + 1) > 0,
+                                ),
+                              ),
                           ]),
                       ],
                     ),
@@ -131,8 +138,7 @@ class HeroLineScore extends StatelessWidget {
   );
 
   /// 점수가 난 이닝만 굵게.
-  static TextStyle _inningStyle(String value) {
-    final scored = (int.tryParse(value) ?? 0) > 0;
+  static TextStyle _inningStyle({required bool scored}) {
     return TextStyle(
       fontSize: 15,
       fontWeight: scored ? FontWeight.w700 : FontWeight.w500,

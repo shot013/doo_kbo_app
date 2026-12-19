@@ -124,29 +124,25 @@ void main() {
   });
 
   group('LineScore', () {
-    test('picks the winner and leaves unplayed innings blank', () {
+    test('leaves unplayed innings blank', () {
       final lineScore = LineScore(
         inningCount: 9,
         away: _team('OB', [0, 1, 0, 0, 2, 0, 0, 0, 0], 3),
         home: _team('LG', [1, 0, 0, 0, 0, 3, 0, 1, null], 5),
       );
 
-      expect(lineScore.winnerTeamCode, 'LG');
-      expect(lineScore.isDraw, isFalse);
       expect(lineScore.home.inningCells(9).last, '');
       expect(lineScore.home.runsInInning(9), 0);
       expect(lineScore.home.runsInInning(6), 3);
     });
 
-    test('has no winner on a draw and pads extra innings', () {
+    test('pads extra innings', () {
       final lineScore = LineScore(
         inningCount: 11,
         away: _team('OB', [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1),
         home: _team('LG', [1, 0, 0, 0, 0, 0, 0, 0, 0], 1),
       );
 
-      expect(lineScore.winnerTeamCode, isNull);
-      expect(lineScore.isDraw, isTrue);
       expect(lineScore.inningHeaders.last, '11');
       expect(lineScore.home.inningCells(11).sublist(9), ['', '']);
     });

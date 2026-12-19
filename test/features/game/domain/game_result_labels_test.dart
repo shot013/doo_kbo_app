@@ -67,10 +67,10 @@ void main() {
     expect(_result(const [], stadium: null).summaryMetaLabel, '경기 종료');
   });
 
-  test('isWinner is false for both teams on a draw', () {
-    expect(_result(const []).isWinner('LG'), isTrue);
-    expect(_result(const []).isWinner('OB'), isFalse);
-    expect(_result(const [], awayScore: 5).isWinner('LG'), isFalse);
-    expect(_result(const [], awayScore: 5).isWinner('OB'), isFalse);
+  test('isLoser is false for both teams on a draw', () {
+    expect(_result(const []).isLoser('OB'), isTrue);
+    expect(_result(const []).isLoser('LG'), isFalse);
+    expect(_result(const [], awayScore: 5).isLoser('LG'), isFalse);
+    expect(_result(const [], awayScore: 5).isLoser('OB'), isFalse);
   });
 }

@@ -13,14 +13,6 @@ class LineScore extends Equatable {
   final TeamLineScore away;
   final TeamLineScore home;
 
-  /// 점수가 같으면 null(무승부).
-  String? get winnerTeamCode {
-    if (home.runs == away.runs) return null;
-    return home.runs > away.runs ? home.teamCode : away.teamCode;
-  }
-
-  bool get isDraw => home.runs == away.runs;
-
   /// 1회부터 [inningCount]회까지의 열 제목.
   List<String> get inningHeaders => [
     for (var i = 1; i <= inningCount; i++) '$i',
@@ -58,7 +50,8 @@ class TeamLineScore extends Equatable {
       i < innings.length ? (innings[i]?.toString() ?? '') : '',
   ];
 
-  /// 이닝 번호(1부터)의 득점. 하지 않았거나 데이터가 없으면 0.
+  /// 이닝 번호(1부터)의 득점. 하지 않았거나 데이터가 없으면 0. 점수표에서 점수가
+  /// 난 이닝만 굵게 쓸 때 본다.
   int runsInInning(int inning) {
     final index = inning - 1;
     if (index < 0 || index >= innings.length) return 0;

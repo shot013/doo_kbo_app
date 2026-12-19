@@ -5,19 +5,13 @@ import '../../../game/domain/entities/game_result.dart';
 ///
 /// MY팀 경기가 있으면 맨 앞에 두고, 나머지는 서버 순서를 따른다 (정책서 5.8).
 class SummaryGameList {
-  SummaryGameList(
-    List<GameResult> games, {
-    String? favoriteTeamCode,
-    this.isRecent = true,
-  }) : games = [
-         ...games.where((game) => _involves(game, favoriteTeamCode)),
-         ...games.where((game) => !_involves(game, favoriteTeamCode)),
-       ];
+  SummaryGameList(List<GameResult> games, {String? favoriteTeamCode})
+    : games = [
+        ...games.where((game) => _involves(game, favoriteTeamCode)),
+        ...games.where((game) => !_involves(game, favoriteTeamCode)),
+      ];
 
   final List<GameResult> games;
-
-  /// 최근 경기일(HOME에서 열기)인지, 나의 직관에서 고른 날짜인지.
-  final bool isRecent;
 
   bool get isEmpty => games.isEmpty;
 
