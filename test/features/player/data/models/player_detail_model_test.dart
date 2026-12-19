@@ -86,6 +86,80 @@ void main() {
       expect(model.vsTeamStats, isEmpty);
       expect(model.vsPitcherStats, isEmpty);
       expect(model.vsBatterStats, isEmpty);
+      expect(model.seasonYear, isNull);
+      expect(model.monthlyBattingStats, isEmpty);
+      expect(model.monthlyPitchingStats, isEmpty);
+    });
+
+    test('parses seasonYear and monthly stats (KAN-176 응답)', () {
+      final model = PlayerDetailModel.fromJson({
+        ...playerSummaryJson(position: 'pitcher'),
+        'seasonYear': 2026,
+        'monthlyBattingStats': <dynamic>[],
+        'monthlyPitchingStats': [
+          {
+            'months': [3, 4],
+            'label': '3~4월',
+            'games': 5,
+            'inningsPitched': '28.1',
+            'earnedRuns': 7,
+            'era': '2.22',
+            'lowSample': false,
+          },
+          {
+            'months': [5],
+            'label': '5월',
+            'games': 0,
+            'inningsPitched': '0.0',
+            'earnedRuns': 0,
+            'era': null,
+            'lowSample': false,
+          },
+          {
+            'months': [6],
+            'label': '6월',
+            'games': 1,
+            'inningsPitched': '0.0',
+            'earnedRuns': 2,
+            'era': null,
+            'lowSample': true,
+          },
+        ],
+      });
+
+      expect(model.seasonYear, 2026);
+      expect(model.monthlyBattingStats, isEmpty);
+      expect(model.monthlyPitchingStats, hasLength(3));
+      final first = model.monthlyPitchingStats.first;
+      expect(first.months, [3, 4]);
+      expect(first.label, '3~4월');
+      expect(first.era, '2.22');
+      expect(first.detail, '5경기 · 28⅓이닝 · 7자책');
+      expect(model.monthlyPitchingStats[1].era, isNull);
+      expect(model.monthlyPitchingStats[2].lowSample, isTrue);
+      expect(model.monthlyPitchingStats[2].emptyBasis, '이닝 없음');
+    });
+
+    test('parses monthly batting stats', () {
+      final model = PlayerDetailModel.fromJson({
+        ...playerSummaryJson(),
+        'monthlyBattingStats': [
+          {
+            'months': [7],
+            'label': '7월',
+            'games': 23,
+            'atBats': 87,
+            'hits': 31,
+            'avg': '0.356',
+            'lowSample': false,
+          },
+        ],
+        'monthlyPitchingStats': <dynamic>[],
+      });
+
+      final july = model.monthlyBattingStats.single;
+      expect(july.avg, '0.356');
+      expect(july.detail, '23경기 · 87타수 31안타');
     });
   });
 }

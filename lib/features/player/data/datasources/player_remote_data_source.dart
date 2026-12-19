@@ -4,6 +4,7 @@ import '../../../../core/constants/dummy_player_roster.dart';
 import '../../../../core/constants/kbo_teams.dart';
 import '../../../../core/constants/player_position.dart';
 import '../../../../core/error/exceptions.dart';
+import '../../domain/entities/player_monthly_stat.dart';
 import '../../domain/entities/player_stat_line.dart';
 import '../../domain/entities/player_vs_batter_stat.dart';
 import '../../domain/entities/player_vs_pitcher_stat.dart';
@@ -144,9 +145,68 @@ class PlayerDummyDataSource implements PlayerRemoteDataSource {
               for (final team in kKboTeams)
                 if (team.code != seed.teamCode) _dummyVsBatterStat(team),
             ],
+      seasonYear: 2026,
+      monthlyBattingStats: seed.position == PlayerPosition.pitcher
+          ? const []
+          : _dummyMonthlyBattingStats,
+      monthlyPitchingStats: seed.position != PlayerPosition.pitcher
+          ? const []
+          : _dummyMonthlyPitchingStats,
     );
   }
 }
+
+const _dummyMonthLabels = ['3~4월', '5월', '6월', '7월', '8월', '9~10월'];
+const _dummyMonths = [
+  [3, 4],
+  [5],
+  [6],
+  [7],
+  [8],
+  [9, 10],
+];
+
+/// 표본 적은 달(3~4월)과 출전 없는 달(6월)이 함께 보이는 예시.
+final _dummyMonthlyBattingStats = [
+  for (final (index, (games, atBats, hits)) in const [
+    (5, 15, 6),
+    (22, 84, 21),
+    (0, 0, 0),
+    (23, 87, 31),
+    (21, 70, 19),
+    (18, 61, 16),
+  ].indexed)
+    PlayerMonthlyBattingStat(
+      months: _dummyMonths[index],
+      label: _dummyMonthLabels[index],
+      games: games,
+      atBats: atBats,
+      hits: hits,
+      avg: atBats == 0 ? null : (hits / atBats).toStringAsFixed(3),
+      lowSample: games > 0 && atBats < 20,
+    ),
+];
+
+/// 값이 튀면서 표본도 적은 달(6월)이 보이는 예시.
+final _dummyMonthlyPitchingStats = [
+  for (final (index, (games, outs, earnedRuns)) in const [
+    (5, 81, 10),
+    (5, 84, 8),
+    (4, 5, 5),
+    (5, 85, 7),
+    (5, 81, 11),
+    (4, 69, 14),
+  ].indexed)
+    PlayerMonthlyPitchingStat(
+      months: _dummyMonths[index],
+      label: _dummyMonthLabels[index],
+      games: games,
+      inningsPitched: '${outs ~/ 3}.${outs % 3}',
+      earnedRuns: earnedRuns,
+      era: outs == 0 ? null : (earnedRuns * 27 / outs).toStringAsFixed(2),
+      lowSample: games > 0 && outs < 15,
+    ),
+];
 
 PlayerVsPitcherStat _dummyVsPitcherStat(KboTeam team) {
   final pitcher = kDummyPlayerRoster.firstWhere(
