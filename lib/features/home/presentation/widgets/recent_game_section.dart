@@ -57,12 +57,6 @@ class RecentGameSection extends ConsumerWidget {
   }
 }
 
-/// 결과 날짜가 [today]의 어제면 "어제 결과", 아니면 "최근 경기 결과".
-String recentResultsTitle(String? gameDate, {required DateTime today}) {
-  final yesterday = isoDate(today.subtract(const Duration(days: 1)));
-  return gameDate == yesterday ? '어제 결과' : '최근 경기 결과';
-}
-
 /// `[이긴 팀 로고] 두산 3 : 5 LG / 승 임찬규 · 패 곽빈 · 세 유영찬 >`.
 class _RecentGameRow extends ConsumerWidget {
   const _RecentGameRow({required this.game});

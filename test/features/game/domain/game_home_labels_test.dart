@@ -54,6 +54,29 @@ void main() {
     expect(_game(stadium: null).metaPlaceLabel, '18:30');
   });
 
+  test('starter labels leave out a missing starter (KAN-179)', () {
+    final game = Game(
+      id: 'g',
+      seasonYear: 2026,
+      gameDate: '2026-04-18',
+      scheduledAt: DateTime.utc(2026, 4, 18, 9, 30),
+      stadium: '잠실',
+      homeTeamCode: 'OB',
+      homeTeamName: '두산 베어스',
+      awayTeamCode: 'LG',
+      awayTeamName: 'LG 트윈스',
+      homeScore: null,
+      awayScore: null,
+      homeStarterPitcher: ' ',
+      awayStarterPitcher: '임찬규',
+      currentInning: null,
+      status: GameStatus.scheduled,
+    );
+    expect(game.awayStarterLabel, '선발 임찬규');
+    expect(game.homeStarterLabel, '');
+    expect(_game().homeStarterLabel, '');
+  });
+
   test('home card and row labels (KAN-179)', () {
     expect(_game().cardHeadLabel, '18:30 잠실 · 경기 예정');
     expect(_game(status: GameStatus.inProgress).cardHeadLabel, '오늘 잠실');

@@ -106,6 +106,15 @@ class Game extends Equatable {
     ].join(' ');
   }
 
+  /// MY팀 경기 카드의 선발 줄. 예: `선발 곽빈`. 선발이 없으면 빈 문자열.
+  String get awayStarterLabel => _starterLabel(awayStarterPitcher);
+
+  /// MY팀 경기 카드의 선발 줄. 예: `선발 임찬규`. 선발이 없으면 빈 문자열.
+  String get homeStarterLabel => _starterLabel(homeStarterPitcher);
+
+  static String _starterLabel(String? name) =>
+      name == null || name.trim().isEmpty ? '' : '선발 ${name.trim()}';
+
   /// 이닝 글자. 예: `5회말`, 모르면 `진행 중`.
   String get inningLabel => currentInning ?? '진행 중';
 

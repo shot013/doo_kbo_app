@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jikgwan/features/game/domain/entities/game_result.dart';
 import 'package:jikgwan/features/game/domain/entities/pitcher_decision.dart';
 import 'package:jikgwan/features/game/domain/entities/pitcher_decision_type.dart';
-import 'package:jikgwan/features/home/presentation/widgets/recent_game_section.dart';
 
 PitcherDecision _pitcher(PitcherDecisionType type, String name) =>
     PitcherDecision(
@@ -47,12 +46,5 @@ void main() {
       '승 임찬규',
     );
     expect(_result(const []).decisionsLabel, '');
-  });
-
-  test('recentResultsTitle says yesterday only for the day before', () {
-    final today = DateTime(2026, 4, 18, 12);
-    expect(recentResultsTitle('2026-04-17', today: today), '어제 결과');
-    expect(recentResultsTitle('2026-04-16', today: today), '최근 경기 결과');
-    expect(recentResultsTitle(null, today: today), '최근 경기 결과');
   });
 }

@@ -169,7 +169,7 @@ class _MyGameCard extends ConsumerWidget {
               _Side(
                 teamCode: game.awayTeamCode,
                 name: game.awayTeamVisibleName,
-                starter: game.awayStarterPitcher,
+                starter: game.awayStarterLabel,
                 alignEnd: false,
               ),
               Expanded(
@@ -193,7 +193,7 @@ class _MyGameCard extends ConsumerWidget {
               _Side(
                 teamCode: game.homeTeamCode,
                 name: game.homeTeamVisibleName,
-                starter: game.homeStarterPitcher,
+                starter: game.homeStarterLabel,
                 alignEnd: true,
               ),
             ],
@@ -289,12 +289,13 @@ class _Side extends StatelessWidget {
 
   final String teamCode;
   final String name;
-  final String? starter;
+
+  /// 예: `선발 곽빈`, 없으면 빈 문자열.
+  final String starter;
   final bool alignEnd;
 
   @override
   Widget build(BuildContext context) {
-    final starter = this.starter;
     return SizedBox(
       width: 96,
       child: Column(
@@ -315,7 +316,7 @@ class _Side extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            starter == null || starter.isEmpty ? '' : '선발 $starter',
+            starter,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
