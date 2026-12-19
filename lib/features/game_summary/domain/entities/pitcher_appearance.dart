@@ -86,9 +86,9 @@ class PitcherAppearance extends Equatable {
 
   bool get isStarter => role == PitcherRole.starter;
 
-  /// 교체 시점 칸. 선발은 `선발 등판`, 시점을 모르는 구원 투수는 `-`.
+  /// 이름 아래 교체 시점. 선발은 `선발`, 시점을 모르는 구원 투수는 `-`.
   String get entryLabel {
-    if (isStarter) return '선발 등판';
+    if (isStarter) return '선발';
     return entry?.label ?? '-';
   }
 

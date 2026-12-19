@@ -34,21 +34,16 @@ class SummaryGameList {
     );
   }
 
-  /// 예: `최근 경기일 2026-11-26 (목) · 4경기`. 나의 직관에서 날짜를 정해
-  /// 열었으면 `2026-11-26 (목) · 4경기` (정책서 5.8).
-  String get dateLabel {
-    if (games.isEmpty) return '';
-    final label =
-        '${dateWithWeekday(games.first.gameDate)} · ${games.length}경기';
-    return isRecent ? '최근 경기일 $label' : label;
-  }
+  /// 앱바 오른쪽 날짜. 예: `04.17 (금)` (KAN-179 예상도 full/04).
+  String get dateLabel =>
+      games.isEmpty ? '' : monthDayWithWeekday(games.first.gameDate);
 
-  /// 예: `LG 5:3 두산`. 같은 날 같은 두 팀 경기가 둘이면(더블헤더) 끝에
+  /// 원정·홈 순서. 예: `두산 3:5 LG` (KAN-179 리뷰 반영 규칙). 같은 날 같은 두 팀 경기가 둘이면(더블헤더) 끝에
   /// `(1)`, `(2)`를 붙인다.
   String chipLabel(GameResult game) {
     final label =
-        '${game.homeTeamVisibleName} ${game.homeScore}:${game.awayScore} '
-        '${game.awayTeamVisibleName}';
+        '${game.awayTeamVisibleName} ${game.awayScore}:${game.homeScore} '
+        '${game.homeTeamVisibleName}';
     final sameMatchup =
         games
             .where(

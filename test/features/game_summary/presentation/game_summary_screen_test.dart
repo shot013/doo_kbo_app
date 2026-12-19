@@ -16,6 +16,7 @@ import 'package:jikgwan/features/game_summary/domain/entities/pinch_hitter.dart'
 import 'package:jikgwan/features/game_summary/domain/entities/pitcher_appearance.dart';
 import 'package:jikgwan/features/game_summary/presentation/providers/game_summary_providers.dart';
 import 'package:jikgwan/features/game_summary/presentation/screens/game_summary_screen.dart';
+import 'package:jikgwan/features/game_summary/presentation/widgets/pinch_hitter_tab.dart';
 import 'package:jikgwan/features/game_summary/presentation/widgets/summary_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -209,22 +210,23 @@ void main() {
     await _pump(tester);
 
     expect(find.text('경기 요약'), findsOneWidget);
-    expect(find.text('최근 경기일 2026-11-26 (목) · 4경기'), findsOneWidget);
-    expect(find.text('LG 5:3 두산'), findsOneWidget);
-    expect(find.text('KT 4:1 SSG'), findsOneWidget);
-    expect(find.text('잠실 · 경기 종료'), findsOneWidget);
-    expect(find.text('5 : 3'), findsOneWidget);
-    expect(find.text('승 김직관'), findsOneWidget);
-    expect(find.text('패 정두산'), findsOneWidget);
+    expect(find.text('11.26 (목)'), findsOneWidget);
+    // 경기 칩은 원정·홈 순서.
+    expect(find.text('두산 3:5 LG'), findsOneWidget);
+    expect(find.text('SSG 1:4 KT'), findsOneWidget);
+    expect(find.text('3 : 5', findRichText: true), findsOneWidget);
+    expect(find.text('잠실 · 경기 종료 · 승 김직관 · 패 정두산'), findsOneWidget);
 
-    expect(find.text('이닝별 득점 흐름'), findsOneWidget);
+    // 점수표는 위쪽 면에, 흐름 그래프는 없다 (A8).
+    expect(find.text('R'), findsOneWidget);
+    expect(find.text('이닝별 득점 흐름'), findsNothing);
     // 하지 않은 9회말은 표기 없이 비운다.
     expect(find.text('X'), findsNothing);
     expect(find.text('득점 장면'), findsOneWidget);
-    expect(find.text('정내야 3점 홈런 (역전)'), findsOneWidget);
-    expect(find.text('최유격 솔로 홈런 (동점)'), findsOneWidget);
-    expect(find.text('6회말'), findsOneWidget);
-    expect(find.text('4:3'), findsOneWidget);
+    expect(find.text('정내야 3점 홈런'), findsOneWidget);
+    expect(find.text('역전 · 점수 3:4', findRichText: true), findsOneWidget);
+    expect(find.text('동점 · 점수 1:1', findRichText: true), findsOneWidget);
+    expect(find.text('점수 3:5', findRichText: true), findsOneWidget);
   });
 
   testWidgets('hides pitcher names that do not fit their bar', (tester) async {
@@ -246,26 +248,16 @@ void main() {
 
     expect(find.text('두산 투수'), findsOneWidget);
     expect(find.text('LG 투수'), findsOneWidget);
-    expect(find.text('3명 등판'), findsOneWidget);
+    expect(find.text('3명'), findsOneWidget);
+    expect(find.text('투수 · 교체'), findsNWidgets(2));
     expect(find.text('6회말 1사 1루'), findsOneWidget);
     expect(find.text('8회말 시작'), findsOneWidget);
-    expect(find.text('선발 등판'), findsNWidgets(2));
+    expect(find.text('선발'), findsNWidgets(2));
     expect(find.text('5.1'), findsOneWidget);
     expect(find.text('승'), findsOneWidget);
     expect(find.text('패'), findsOneWidget);
     // 9회말을 하지 않아 두산 투수가 던지지 않은 칸.
     expect(find.text('—'), findsOneWidget);
-    // 두산 2번·LG 1번 교체.
-    expect(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget.key is ValueKey<String> &&
-            (widget.key! as ValueKey<String>).value.startsWith(
-              'pitching-change-marker',
-            ),
-      ),
-      findsNWidgets(3),
-    );
 
     await tester.tap(find.text('대타'));
     await tester.pumpAndSettle();
@@ -274,10 +266,15 @@ void main() {
     expect(find.text('1타수 1안타 1타점'), findsOneWidget);
     expect(find.text('두산 · 대타 2명'), findsOneWidget);
     expect(find.text('2타수 무안타'), findsOneWidget);
-    expect(find.text('대타 표중견'), findsOneWidget);
-    expect(find.text('노우익 대신 · vs 홍좌완'), findsOneWidget);
+    expect(find.text('표중견 (노우익 대신)'), findsOneWidget);
+    expect(find.text('vs 홍좌완', findRichText: true), findsOneWidget);
     expect(find.text('2루타 · 1타점'), findsOneWidget);
     expect(find.text('삼진'), findsOneWidget);
+    // 대타 성적은 원정(두산)이 왼쪽.
+    expect(
+      tester.getCenter(find.text('두산 · 대타 2명')).dx,
+      lessThan(tester.getCenter(find.text('LG · 대타 1명')).dx),
+    );
   });
 
   testWidgets(
@@ -288,20 +285,21 @@ void main() {
 
       await tester.tap(find.text('대타'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('KIA 2:6 삼성'));
+      await tester.tap(find.text('삼성 6:2 KIA'));
       await tester.pumpAndSettle();
 
       expect(find.text('아직 이 경기의 요약 정보가 없습니다.'), findsOneWidget);
-      expect(find.text('광주 · 경기 종료'), findsOneWidget);
-      expect(find.text('패 한기아'), findsOneWidget);
+      expect(find.text('광주 · 경기 종료 · 승 이사자 · 패 한기아'), findsOneWidget);
       expect(find.text('투수 교체'), findsNothing);
+      // 요약이 없으면 위쪽 면 점수표도 없다.
+      expect(find.text('R'), findsNothing);
       // 404는 재시도하지 않는다: LG 1회 + KIA 1회.
       expect(dataSource.calls, 2);
 
-      await tester.tap(find.text('LG 5:3 두산'));
+      await tester.tap(find.text('두산 3:5 LG'));
       await tester.pumpAndSettle();
 
-      expect(find.text('대타 표중견'), findsOneWidget);
+      expect(find.text('표중견 (노우익 대신)'), findsOneWidget);
     },
   );
 
@@ -310,9 +308,9 @@ void main() {
   ) async {
     await _pump(tester, summaryDataSource: _PendingSummaryDataSource());
 
-    expect(find.text('이닝별 득점 흐름'), findsOneWidget);
+    expect(find.text('R'), findsOneWidget);
     expect(find.text('득점 장면'), findsOneWidget);
-    expect(find.text(DetailPendingCard.message), findsOneWidget);
+    expect(find.text(detailPendingMessage), findsOneWidget);
 
     await tester.tap(find.text('투수 교체'));
     await tester.pumpAndSettle();
@@ -325,9 +323,8 @@ void main() {
     await tester.tap(find.text('대타'));
     await tester.pumpAndSettle();
 
-    expect(find.text('대타 기용'), findsOneWidget);
-    expect(find.text(DetailPendingCard.message), findsOneWidget);
-    expect(find.text('대타 기용이 없었습니다.'), findsNothing);
+    expect(find.text(detailPendingMessage), findsOneWidget);
+    expect(find.text(PinchHitterTab.noPinchHittersMessage), findsNothing);
     expect(find.text('LG · 대타 0명'), findsNothing);
   });
 
@@ -343,8 +340,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('LG · 대타 1명'), findsOneWidget);
-    expect(find.text('대타 기용'), findsNothing);
-    expect(find.text(DetailPendingCard.message), findsNothing);
+    expect(find.text('표중견 (노우익 대신)'), findsNothing);
+    expect(find.text(detailPendingMessage), findsNothing);
   });
 
   testWidgets('puts the favorite team game first and selects it', (
@@ -361,7 +358,7 @@ void main() {
         )
         .map((text) => text.data)
         .toList();
-    expect(chipLabels.first, 'KIA 2:6 삼성');
+    expect(chipLabels.first, '삼성 6:2 KIA');
     expect(find.text('아직 이 경기의 요약 정보가 없습니다.'), findsOneWidget);
   });
 
@@ -370,7 +367,7 @@ void main() {
   ) async {
     await _pump(tester, initialGameId: '20261126SSHT0');
 
-    expect(find.text('2 : 6'), findsOneWidget);
+    expect(find.text('6 : 2', findRichText: true), findsOneWidget);
     expect(find.text('아직 이 경기의 요약 정보가 없습니다.'), findsOneWidget);
   });
 

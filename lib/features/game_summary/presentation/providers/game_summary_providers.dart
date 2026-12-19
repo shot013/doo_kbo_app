@@ -63,7 +63,7 @@ enum GameSummaryTab { runs, pitching, pinchHitters }
 
 extension GameSummaryTabLabel on GameSummaryTab {
   String get label => switch (this) {
-    GameSummaryTab.runs => '이닝별 득·실점',
+    GameSummaryTab.runs => '득점 장면',
     GameSummaryTab.pitching => '투수 교체',
     GameSummaryTab.pinchHitters => '대타',
   };

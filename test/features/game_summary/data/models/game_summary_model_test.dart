@@ -140,7 +140,8 @@ void main() {
       expect(summary.awayPitchers[0].role, PitcherRole.starter);
       expect(summary.awayPitchers[1].role, PitcherRole.reliever);
       expect(summary.scoringPlays.single.half, isNull);
-      expect(summary.scoringPlays.single.inningText, '6회');
+      expect(summary.scoringPlays.single.inningNumberText, '6');
+      expect(summary.scoringPlays.single.halfText, '');
     });
 
     test('treats a missing pinch hitter summary as no pinch hitters', () {

@@ -155,6 +155,11 @@ void main() {
     });
   });
 
+  test('previewHeadLabel names the date and the stadium', () {
+    expect(_game().previewHeadLabel, '04.18 (토) · 잠실');
+    expect(_game(stadium: null).previewHeadLabel, '04.18 (토)');
+  });
+
   test('state helpers', () {
     expect(_game(status: GameStatus.finished).isFinished, isTrue);
     expect(_game(status: GameStatus.cancelled).isCancelledOrPostponed, isTrue);

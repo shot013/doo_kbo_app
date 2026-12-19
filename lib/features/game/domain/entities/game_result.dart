@@ -83,20 +83,27 @@ class GameResult extends Equatable {
   String get scoreLineLabel =>
       '$awayTeamVisibleName $awayScore : $homeScore $homeTeamVisibleName';
 
-  /// 경기 요약 점수 카드에 쓰는 팀별 승·패 투수. 예: `승 김직관`. 없으면 null.
-  String? winLossPitcherLabel(String teamCode) {
-    for (final pitcher in getPitchersByTeam(teamCode)) {
-      switch (pitcher.decision) {
-        case PitcherDecisionType.win:
-          return '승 ${pitcher.playerName}';
-        case PitcherDecisionType.loss:
-          return '패 ${pitcher.playerName}';
-        case PitcherDecisionType.save || PitcherDecisionType.hold:
-          continue;
-      }
-    }
-    return null;
+  /// 경기 요약 위쪽 면의 점수 아래 줄 (KAN-179 예상도 full/04). 예:
+  /// `잠실 · 경기 종료 · 승 임찬규 · 패 곽빈 · 세 유영찬 · 홀 김진성`. 구장이
+  /// 없으면 `경기 종료`부터, 홀드는 투수마다 적는다.
+  String get summaryMetaLabel {
+    final stadium = this.stadium;
+    final holds = [
+      for (final pitcher in pitchers)
+        if (pitcher.decision == PitcherDecisionType.hold)
+          '홀 ${pitcher.playerName}',
+    ];
+    final decisions = decisionsLabel;
+    return [
+      if (stadium != null && stadium.isNotEmpty) stadium,
+      '경기 종료',
+      if (decisions.isNotEmpty) decisions,
+      ...holds,
+    ].join(' · ');
   }
+
+  /// 이긴 팀인지. 비기면 둘 다 아니다. 지는 쪽 점수와 이름을 가늘게 쓴다.
+  bool isWinner(String teamCode) => winnerTeamCode == teamCode;
 
   /// 표시명. [teamCode]가 두 팀 중 어느 쪽도 아니면 코드를 그대로 쓴다.
   String visibleNameOf(String teamCode) {
