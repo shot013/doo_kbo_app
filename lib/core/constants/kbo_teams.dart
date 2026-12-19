@@ -40,8 +40,8 @@ const List<KboTeam> kKboTeams = [
   KboTeam('WO', '키움 히어로즈'),
 ];
 
-/// MY팀을 고르는 칸의 팀 순서 (KAN-179 리뷰 1차 반영 규칙). 지금은 홈 고르기
-/// 칸에서 쓰고, MY팀 시트는 시트 개편 때 같은 순서로 맞춘다.
+/// MY팀을 고르는 칸의 팀 순서 (KAN-179 리뷰 1차 반영 규칙). 홈 고르기 칸과
+/// MY팀 시트가 같은 순서를 쓴다.
 const List<String> kMyTeamPickOrder = [
   'LG',
   'OB',
@@ -54,3 +54,19 @@ const List<String> kMyTeamPickOrder = [
   'KT',
   'WO',
 ];
+
+/// [items]를 [kMyTeamPickOrder] 순서로 맞춘다. 표에 없는 팀 코드는 받은 순서대로
+/// 뒤에 둔다.
+List<T> sortedForMyTeamPick<T>(List<T> items, String Function(T) codeOf) {
+  int rank(T item) {
+    final i = kMyTeamPickOrder.indexOf(codeOf(item).toUpperCase());
+    return i < 0 ? kMyTeamPickOrder.length : i;
+  }
+
+  final indexed = items.indexed.toList()
+    ..sort((a, b) {
+      final byRank = rank(a.$2).compareTo(rank(b.$2));
+      return byRank != 0 ? byRank : a.$1.compareTo(b.$1);
+    });
+  return [for (final (_, item) in indexed) item];
+}

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/constants/kbo_teams.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/hero_colors.dart';
+import '../../../../core/widgets/state_views.dart';
 import '../../../../core/widgets/team_logo.dart';
 import '../../../team/domain/entities/team_summary.dart';
 import '../../../team/presentation/providers/team_providers.dart';
@@ -17,8 +21,9 @@ Future<void> showFavoriteTeamPicker(BuildContext context) {
     context: context,
     useRootNavigator: true,
     backgroundColor: AppColors.surface,
+    showDragHandle: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
     ),
     builder: (context) => const _FavoriteTeamPickerSheet(),
   );
@@ -34,57 +39,78 @@ class _FavoriteTeamPickerSheet extends ConsumerWidget {
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'MY팀 고르기',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'MY팀',
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        '누르면 바로 바뀌어요',
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: '닫기',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             teamsAsync.when(
-              data: (teams) =>
-                  _TeamGrid(teams: teams, favoriteTeamCode: favoriteTeamCode),
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 40),
-                child: Center(
-                  child: CircularProgressIndicator(
-                    color: AppColors.textPrimary,
-                  ),
-                ),
+              data: (teams) => _TeamGrid(
+                teams: sortedForMyTeamPick(teams, (t) => t.teamCode),
+                favoriteTeamCode: favoriteTeamCode,
               ),
-              error: (error, stackTrace) => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 40),
-                child: Center(
-                  child: Text(
-                    '팀 정보를 불러오지 못했습니다.',
-                    style: TextStyle(color: AppColors.textMuted),
-                  ),
-                ),
+              loading: () => const SkeletonBox(height: 180),
+              error: (error, stackTrace) => ErrorRetryCard(
+                error: error,
+                what: '팀 목록',
+                margin: EdgeInsets.zero,
+                onRetry: () => ref.invalidate(teamListProvider),
               ),
             ),
             if (favoriteTeamCode != null) ...[
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: TextButton(
-                  onPressed: () async {
-                    await ref
-                        .read(favoriteTeamCodeProvider.notifier)
-                        .select(null);
-                    if (context.mounted) {
-                      Navigator.of(context).pop();
-                    }
-                  },
-                  child: const Text(
-                    'MY팀 해제',
-                    style: TextStyle(color: AppColors.textMuted),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () async {
+                  await ref
+                      .read(favoriteTeamCodeProvider.notifier)
+                      .select(null);
+                  if (context.mounted) {
+                    Navigator.of(context).pop();
+                  }
+                },
+                style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+                child: const Text(
+                  'MY팀 해제',
+                  style: TextStyle(
+                    color: AppColors.textMuted,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -104,26 +130,24 @@ class _TeamGrid extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final large = isLargeText(context);
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: teams.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 5,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        // 로고 + 팀 코드 텍스트가 정사각형 셀(childAspectRatio 기본값 1.0)에는
-        // 6px 넘게 넘쳐서(디버그 모드에서 렌더 오버플로우로 확인됨) 셀을 조금 더
-        // 세로로 넉넉하게 잡는다. 0.8은 폭 390 화면에서 Pretendard로 그리면
-        // 1.5px 넘쳐 0.75로 둔다 (KAN-152 QA).
-        childAspectRatio: 0.75,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+        // 로고 + 팀 이름이 정사각형 칸에는 넘친다(KAN-152 QA). 글자 크게면
+        // 이름 줄이 커지므로 더 길게 잡는다.
+        childAspectRatio: large ? 0.66 : 0.8,
       ),
       itemBuilder: (context, index) {
         final team = teams[index];
-        final isSelected = team.teamCode == favoriteTeamCode;
-
-        return InkWell(
-          borderRadius: BorderRadius.circular(16),
+        return _TeamCell(
+          team: team,
+          selected: team.teamCode == favoriteTeamCode,
           onTap: () async {
             await ref
                 .read(favoriteTeamCodeProvider.notifier)
@@ -132,33 +156,73 @@ class _TeamGrid extends ConsumerWidget {
               Navigator.of(context).pop();
             }
           },
-          child: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: isSelected ? AppColors.accentSoft : null,
-              borderRadius: BorderRadius.circular(16),
-              border: isSelected
-                  ? Border.all(color: AppColors.accent, width: 1.5)
-                  : null,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TeamLogo(teamCode: team.teamCode, size: 36),
-                const SizedBox(height: 6),
-                Text(
-                  team.teamVisibleName,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
         );
       },
+    );
+  }
+}
+
+class _TeamCell extends StatelessWidget {
+  const _TeamCell({
+    required this.team,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final TeamSummary team;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    // 고른 칸은 그 팀 색(시트가 열린 화면의 MY팀 색과 같다).
+    final hero = HeroColors.of(context);
+    final radius = BorderRadius.circular(AppRadius.button);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: team.teamVisibleName,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? hero.soft : AppColors.track,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: selected
+              ? BorderSide(color: hero.hero, width: 2)
+              : BorderSide.none,
+        ),
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  shape: BoxShape.circle,
+                ),
+                child: TeamLogo(teamCode: team.teamCode, size: 32),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                team.teamVisibleName,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.visible,
+                style: TextStyle(
+                  color: selected ? hero.onSoft : AppColors.textPrimary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
