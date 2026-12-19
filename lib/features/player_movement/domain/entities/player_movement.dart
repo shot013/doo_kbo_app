@@ -156,6 +156,20 @@ class PlayerMovement extends Equatable {
   /// 예: `11.28`
   String get dateText => monthDayLabel(date);
 
+  /// 전력 보강 현황 줄에서 이름 옆 흐린 글자. 예: `투수`, 신인 지명권은
+  /// `2027 신인드래프트 3R` (KAN-179 예상도 stove-*). 없으면 null.
+  String? get nameNote {
+    final note = detail ?? position;
+    return note == null || note.isEmpty ? null : note;
+  }
+
+  /// 전력 보강 현황 줄 아랫줄. 구단별 보기는 [teamViewCaption], 전체 보기는
+  /// [leagueViewCaption] 뒤에 날짜. 예: `KT에서 이적 · 12.04`, `12.04`.
+  String listCaption({required bool league}) {
+    final caption = league ? leagueViewCaption : teamViewCaption;
+    return caption.isEmpty ? dateText : '$caption · $dateText';
+  }
+
   String get teamName => kboTeamVisibleName(teamCode);
 
   String? get otherTeamName =>

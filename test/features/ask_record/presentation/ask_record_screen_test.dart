@@ -161,7 +161,10 @@ void main() {
     (tester) async {
       await _pump(tester);
 
-      expect(find.text('생성형 AI가 답해요'), findsOneWidget);
+      expect(
+        find.textContaining('생성형 AI가 답해요', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text('무엇이 궁금한가요?'), findsOneWidget);
       expect(find.textContaining('2026 시즌의 순위'), findsOneWidget);
       expect(find.text('홈런 1위는 누구야?'), findsOneWidget);
@@ -185,10 +188,10 @@ void main() {
       expect(_repository.asked, ['홈런 1위는 누구야?']);
       expect(find.text('기록을 찾고 있어요'), findsOneWidget);
       expect(find.text(AskInputBar.waitingHint), findsOneWidget);
-      // 기다리는 동안 다시 보내지 않고, 연필도 숨긴다.
+      // 기다리는 동안 다시 보내지 않고, 고쳐 쓰기도 숨긴다.
       await tester.tap(find.bySemanticsLabel('질문 보내기'));
       expect(_repository.asked, hasLength(1));
-      expect(find.byIcon(Icons.edit_outlined), findsNothing);
+      expect(find.text('질문 고쳐 쓰기'), findsNothing);
 
       await tester.pump(const Duration(seconds: 8));
       expect(find.text(AskWaitingCard.longWait), findsOneWidget);
@@ -196,7 +199,7 @@ void main() {
       _repository.complete(const Ok(_answer));
       await tester.pumpAndSettle();
 
-      expect(find.text('AI 답변'), findsOneWidget);
+      expect(find.text('근거 기록'), findsOneWidget);
       expect(find.text('2026 시즌 기준'), findsOneWidget);
       expect(find.text('디아즈'), findsOneWidget);
       expect(find.text(AskAnswerCard.moreRows), findsOneWidget);
@@ -313,7 +316,7 @@ void main() {
 
     expect(find.text('오늘 질문을 모두 썼어요'), findsOneWidget);
     expect(find.text(AskInputBar.lockedHint), findsOneWidget);
-    expect(find.byIcon(Icons.edit_outlined), findsNothing);
+    expect(find.text('질문 고쳐 쓰기'), findsNothing);
     expect(_tracker.actions.last, 'ask_failed:install_daily');
     expect(_repository.lock?.until, _now.add(const Duration(hours: 3)));
 
@@ -352,7 +355,7 @@ void main() {
     await tester.tap(find.text('다시 보내기'));
     await tester.pumpAndSettle();
     expect(_repository.asked, ['두산 팀 타율 알려줘', '두산 팀 타율 알려줘']);
-    expect(find.text('AI 답변'), findsOneWidget);
+    expect(find.text('근거 기록'), findsOneWidget);
     expect(_tracker.actions, contains('ask_submit:retry'));
   });
 
@@ -411,13 +414,15 @@ void main() {
     expect(_tracker.actions.last, 'ask_failed:offline');
   });
 
-  testWidgets('the pencil puts the question back in the input', (tester) async {
+  testWidgets('rewrite button puts the question back in the input', (
+    tester,
+  ) async {
     _repository.next = const Ok(_answer);
     await _pump(tester);
     await tester.tap(find.text('홈런 1위는 누구야?'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.bySemanticsLabel('질문 고쳐 쓰기'));
+    await tester.tap(find.text('질문 고쳐 쓰기'));
     await tester.pump();
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.controller?.text, '홈런 1위는 누구야?');

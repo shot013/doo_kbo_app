@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
-
-/// 생성형 AI 사전 고지 (S2, AI 기본법). 질문 전부터 모든 상태에서 스크롤 맨 위에 둔다.
+/// 생성형 AI 사전 고지 (S2, AI 기본법). 기록 질문 위쪽 면에 지금 문구 그대로
+/// 둔다(KAN-179 A6). 위쪽 면 글자색을 물려받는다.
 class AskAiNotice extends StatelessWidget {
   const AskAiNotice({super.key});
 
@@ -11,46 +10,17 @@ class AskAiNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: AppColors.infoSoft,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return const Text.rich(
+      TextSpan(
         children: [
-          ExcludeSemantics(
-            child: Icon(Icons.auto_awesome, size: 18, color: AppColors.info),
+          TextSpan(
+            text: '$title. ',
+            style: TextStyle(fontWeight: FontWeight.w800),
           ),
-          SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  body,
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 12,
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          TextSpan(text: body),
         ],
       ),
+      style: TextStyle(fontSize: 12.5, height: 1.5),
     );
   }
 }
