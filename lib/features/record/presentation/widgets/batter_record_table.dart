@@ -9,9 +9,10 @@ class BatterRecordTable extends StatelessWidget {
   final List<BatterRecord> records;
 
   static const List<RecordColumn> columns = [
-    RecordColumn(label: '타율', width: 62, largeWidth: 56),
-    RecordColumn(label: '홈런', width: 42, largeWidth: 36),
-    RecordColumn(label: '타점', width: 42, largeWidth: 36),
+    // 칸 사이 간격(8 × 2)을 더해도 합이 예전 146을 넘지 않게 맞춘 폭이다.
+    RecordColumn(label: '타율', width: 54, largeWidth: 56),
+    RecordColumn(label: '홈런', width: 38, largeWidth: 36),
+    RecordColumn(label: '타점', width: 38, largeWidth: 36),
   ];
 
   @override

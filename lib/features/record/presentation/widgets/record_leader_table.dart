@@ -259,8 +259,9 @@ class _Cells extends StatelessWidget {
             ),
             Expanded(child: player),
             for (final (i, column) in columns.indexed) ...[
-              // 글자 크게에서는 칸을 줄인 만큼 숫자끼리 붙지 않게 띄운다.
-              if (large && i > 0) const SizedBox(width: 6),
+              // 칸마다 오른쪽 정렬이라 꽉 찬 값(`11승 10패`)이 앞 칸 숫자에
+              // 붙어 한 값으로 읽히지 않게 늘 띄운다.
+              if (i > 0) SizedBox(width: large ? 6 : 8),
               SizedBox(
                 width: large ? column.largeWidth : column.width,
                 child: FittedBox(
