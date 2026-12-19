@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/utils/innings_label.dart';
+import '../../../../core/utils/rate_label.dart';
 
 /// 선수 상세 월별 그래프의 한 칸(KAN-177). 서버(KAN-176)가 늘 여섯 칸
 /// (`3~4월`, `5월`, `6월`, `7월`, `8월`, `9~10월`)을 주고, 그 시즌 출전이
@@ -23,6 +24,9 @@ sealed class PlayerMonthlyStat extends Equatable {
   /// 타율 또는 평균자책 문자열. 출전이 없거나 타수·아웃이 0이면 null.
   String? get valueText;
 
+  /// 그래프 점 옆 글자. 타율은 앞의 0을 뗀다. 예: `.287`, `3.12`.
+  String? get valueLabel => valueText;
+
   /// 값 이름. 예: `타율`, `평균자책`.
   String get valueName;
 
@@ -42,6 +46,9 @@ sealed class PlayerMonthlyStat extends Equatable {
 
   /// 그래프 밑 줄에 보일 근거. 예: `23경기 · 87타수 31안타`.
   String get detail => '$games경기 · $basis';
+
+  /// 그래프 아래 고른 달 줄의 숫자(KAN-179 A5). 예: `80타수 23안타`, `4이닝 2자책`.
+  String get shortBasis => basis;
 }
 
 class PlayerMonthlyBattingStat extends PlayerMonthlyStat {
@@ -61,6 +68,9 @@ class PlayerMonthlyBattingStat extends PlayerMonthlyStat {
 
   @override
   String? get valueText => avg;
+
+  @override
+  String? get valueLabel => avg == null ? null : trimLeadingZero(avg!);
 
   @override
   String get valueName => '타율';
@@ -110,6 +120,9 @@ class PlayerMonthlyPitchingStat extends PlayerMonthlyStat {
 
   @override
   String get spokenBasis => '${spokenInnings(inningsPitched)}이닝 $earnedRuns자책';
+
+  @override
+  String get shortBasis => '${formatInnings(inningsPitched)}이닝 $earnedRuns자책';
 
   @override
   String get emptyBasis => '이닝 없음';

@@ -111,3 +111,19 @@ final playerDetailProvider = FutureProvider.family<PlayerDetail, String>((
     Err<PlayerDetail>(:final failure) => throw failure,
   };
 });
+
+/// 선수 상세 `상대 기록`에서 고른 칸. 0이면 구단별, 1이면 상대 선수별.
+/// 선수 상세가 여러 장 쌓일 수 있어 선수마다 따로 둔다.
+final playerVsTabProvider = NotifierProvider.autoDispose
+    .family<PlayerVsTabNotifier, int, String>(PlayerVsTabNotifier.new);
+
+class PlayerVsTabNotifier extends Notifier<int> {
+  PlayerVsTabNotifier(this.playerId);
+
+  final String playerId;
+
+  @override
+  int build() => 0;
+
+  void select(int index) => state = index;
+}
