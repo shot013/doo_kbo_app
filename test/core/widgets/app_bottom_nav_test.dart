@@ -31,19 +31,20 @@ void main() {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
 
-    for (final label in ['HOME', '나의 직관', '순위', '기록', '선수']) {
+    for (final label in ['홈', '나의 직관', '순위', '기록', '선수']) {
       expect(find.text(label), findsOneWidget);
     }
     final active = tester.widget<Text>(find.text('나의 직관'));
-    expect(active.style?.color, AppColors.onNavActive);
+    expect(active.style?.color, AppColors.textPrimary);
+    expect(active.style?.fontWeight, FontWeight.w700);
     final inactive = tester.widget<Text>(find.text('순위'));
     expect(inactive.style?.color, AppColors.textMuted);
 
     await tester.tap(find.text('순위'));
     await tester.pumpAndSettle();
     expect(
-      tester.widget<Text>(find.text('순위')).style?.color,
-      AppColors.onNavActive,
+      tester.widget<Text>(find.text('순위')).style?.fontWeight,
+      FontWeight.w700,
     );
   });
 }

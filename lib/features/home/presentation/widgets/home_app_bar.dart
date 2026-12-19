@@ -7,19 +7,21 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/kbo_teams.dart';
 import '../../../../core/providers/clock_provider.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/hero_colors.dart';
 import '../../../../core/widgets/team_logo.dart';
 import '../../../ask_record/presentation/screens/ask_record_screen.dart';
 import '../../../favorite_team/presentation/providers/favorite_team_providers.dart';
 import '../../../favorite_team/presentation/widgets/favorite_team_picker_sheet.dart';
 
-/// 다섯 탭이 함께 쓰는 앱바: 왼쪽 로고, 오른쪽 "AI 질문" 버튼과 MY팀 배지
-/// (KAN-171, 예상도 figma-sample/ask-appbar-workflow/design/ 01~05).
+/// 다섯 탭이 함께 쓰는 앱바: 위쪽 면(MY팀 색) 위 왼쪽 로고, 오른쪽 "AI 질문"
+/// 글자 버튼(A6, 반짝이 아이콘 없음)과 MY팀 칩(로고 + 펼침 표시). MY팀이 없으면
+/// "MY팀 고르기" (KAN-179, 예상도 full/01·09).
 class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   const HomeAppBar({super.key});
 
-  static const height = 48.0;
+  static const height = 56.0;
 
-  /// 앱바 한 줄(로고, 버튼, 배지)의 글자는 기기 설정이 커도 이 배율에서 멈춘다.
+  /// 앱바 한 줄(로고, 버튼, 칩)의 글자는 기기 설정이 커도 이 배율에서 멈춘다.
   static const maxTextScale = 1.3;
 
   @override
@@ -27,15 +29,17 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hero = HeroColors.of(context);
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: maxTextScale,
       child: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: hero.hero,
+        toolbarHeight: height,
         elevation: 0,
         automaticallyImplyLeading: false,
         titleSpacing: 0,
         title: const Padding(
-          padding: EdgeInsets.fromLTRB(20, 0, 16, 0),
+          padding: EdgeInsets.fromLTRB(20, 0, 12, 0),
           child: Row(
             children: [
               _Wordmark(),
@@ -49,144 +53,68 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// 앱 로고: 굵은 "직관" + 금색 점.
+/// 앱 로고: 기울인 굵은 "직관" + 점. 점은 흰 글자 면에서만 금색.
 class _Wordmark extends StatelessWidget {
   const _Wordmark();
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        const Text(
-          '직관',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -1,
-            height: 1.0,
+    final hero = HeroColors.of(context);
+    return Text.rich(
+      TextSpan(
+        text: '직관',
+        children: [
+          TextSpan(
+            text: '.',
+            style: TextStyle(
+              color: hero.isLightOnHero ? AppColors.brand : hero.onHero,
+            ),
           ),
-        ),
-        Container(
-          width: 8,
-          height: 8,
-          margin: const EdgeInsets.only(left: 2, bottom: 2),
-          decoration: const BoxDecoration(
-            color: AppColors.brand,
-            shape: BoxShape.circle,
-          ),
-        ),
-      ],
+        ],
+      ),
+      style: TextStyle(
+        color: hero.onHero,
+        fontSize: 22,
+        fontWeight: FontWeight.w900,
+        fontStyle: FontStyle.italic,
+        letterSpacing: -0.5,
+        height: 1.0,
+      ),
     );
   }
 }
 
-/// 오른쪽 끝부터 MY팀 배지, 사이 8, AI 질문 버튼. 자리가 모자라면 배지의 팀
-/// 이름부터 숨긴다(버튼 글자는 끝까지 남긴다, 예상도 03 ③).
+/// 오른쪽 끝부터 MY팀 칩, 사이 8, AI 질문 버튼.
 class _AppBarActions extends ConsumerWidget {
   const _AppBarActions();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final favoriteTeamCode = ref.watch(favoriteTeamCodeProvider).value;
-    final textScaler = MediaQuery.textScalerOf(context);
-    final baseStyle = DefaultTextStyle.of(context).style;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final teamName = favoriteTeamCode == null
-            ? null
-            : kboTeamVisibleName(favoriteTeamCode);
-        final showTeamName =
-            teamName != null &&
-            appBarActionsWidth(
-                  teamName: teamName,
-                  textScaler: textScaler,
-                  baseStyle: baseStyle,
-                ) <=
-                constraints.maxWidth;
-
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            const AskRecordAppBarButton(),
-            if (favoriteTeamCode != null) ...[
-              const SizedBox(width: _badgeGap),
-              _FavoriteTeamBadge(
-                teamCode: favoriteTeamCode,
-                teamName: showTeamName ? teamName : null,
-              ),
-            ],
-          ],
-        );
-      },
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        const Flexible(child: AskRecordAppBarButton()),
+        const SizedBox(width: _badgeGap),
+        if (favoriteTeamCode != null)
+          _FavoriteTeamBadge(teamCode: favoriteTeamCode)
+        else
+          const _PickTeamButton(),
+      ],
     );
   }
 }
 
 const _pillHeight = 36.0;
 const _pillRadius = 18.0;
-const _pillBorder = 1.0;
 const _badgeGap = 8.0;
-const _askPadding = EdgeInsets.fromLTRB(10, 0, 12, 0);
-const _askIconSize = 16.0;
-const _askIconGap = 5.0;
-const _badgeLogoSize = 24.0;
-const _badgeNameGap = 6.0;
-const _badgeStart = 8.0;
-const _badgeEndWithName = 10.0;
-const _badgeEndLogoOnly = 8.0;
+const _askPadding = EdgeInsets.symmetric(horizontal: 14);
+const _badgeLogoSize = 28.0;
 const _askLabel = 'AI 질문';
-const _askTextStyle = TextStyle(
-  color: AppColors.accent,
-  fontSize: 13,
-  fontWeight: FontWeight.w700,
-);
-const _badgeTextStyle = TextStyle(
-  color: AppColors.textPrimary,
-  fontSize: 15,
-  fontWeight: FontWeight.w600,
-);
+const _pickLabel = 'MY팀 고르기';
+const _pillTextStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
 
-/// 버튼과 팀 이름이 있는 배지를 함께 놓을 때 필요한 넓이(테두리 1씩 포함).
-/// 이 값이 남은 넓이보다 크면 배지의 팀 이름을 숨긴다. [baseStyle]은 글꼴을
-/// 맞추려고 앱바의 기본 글자 모양을 넘긴다.
-double appBarActionsWidth({
-  required String teamName,
-  required TextScaler textScaler,
-  TextStyle baseStyle = const TextStyle(),
-}) {
-  double textWidth(String text, TextStyle style) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: baseStyle.merge(style)),
-      textDirection: TextDirection.ltr,
-      textScaler: textScaler,
-      maxLines: 1,
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return width;
-  }
-
-  final button =
-      _pillBorder * 2 +
-      _askPadding.horizontal +
-      _askIconSize +
-      _askIconGap +
-      textWidth(_askLabel, _askTextStyle);
-  final badge =
-      _pillBorder * 2 +
-      _badgeStart +
-      _badgeLogoSize +
-      _badgeNameGap +
-      textWidth(teamName, _badgeTextStyle) +
-      _badgeEndWithName;
-  return button + _badgeGap + badge;
-}
-
-/// 보이는 모양은 높이 36 알약이지만 위아래로 앱바 높이 48 전체가 눌린다.
+/// 보이는 모양은 높이 36 알약이지만 위아래로 앱바 높이(56) 전체가 눌린다.
 /// 물결은 알약 안에서만 퍼진다.
 class _AppBarPill extends StatelessWidget {
   const _AppBarPill({
@@ -209,6 +137,7 @@ class _AppBarPill extends StatelessWidget {
       child: SizedBox(
         height: HomeAppBar.height,
         child: Center(
+          widthFactor: 1,
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
@@ -271,21 +200,55 @@ class _AskRecordAppBarButtonState extends ConsumerState<AskRecordAppBarButton> {
       child: _AppBarPill(
         onTap: _open,
         padding: _askPadding,
-        decoration: BoxDecoration(
-          color: AppColors.accentSoft,
-          borderRadius: BorderRadius.circular(_pillRadius),
-          border: Border.all(color: AppColors.accent, width: _pillBorder),
+        decoration: _glass(context),
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            _askLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _pillTextStyle.copyWith(
+              color: HeroColors.of(context).onHero,
+            ),
+          ),
         ),
-        child: const Row(
+      ),
+    );
+  }
+}
+
+BoxDecoration _glass(BuildContext context) => BoxDecoration(
+  color: HeroColors.of(context).glass,
+  borderRadius: BorderRadius.circular(_pillRadius),
+);
+
+/// 현재 MY팀 로고와 펼침 표시. 누르면 MY팀 시트가 열려 어느 탭에서든 바꾼다.
+class _FavoriteTeamBadge extends StatelessWidget {
+  const _FavoriteTeamBadge({required this.teamCode});
+
+  final String teamCode;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'MY팀 ${kboTeamVisibleName(teamCode)}, 바꾸기',
+      excludeSemantics: true,
+      onTap: () => showFavoriteTeamPicker(context),
+      child: _AppBarPill(
+        onTap: () => showFavoriteTeamPicker(context),
+        padding: const EdgeInsets.fromLTRB(4, 0, 6, 0),
+        decoration: _glass(context),
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            TeamLogo(teamCode: teamCode, size: _badgeLogoSize),
+            const SizedBox(width: 2),
             Icon(
-              Icons.auto_awesome,
-              size: _askIconSize,
-              color: AppColors.accent,
+              Icons.keyboard_arrow_down_rounded,
+              size: 20,
+              color: HeroColors.of(context).onHero,
             ),
-            SizedBox(width: _askIconGap),
-            Text(_askLabel, maxLines: 1, style: _askTextStyle),
           ],
         ),
       ),
@@ -293,39 +256,25 @@ class _AskRecordAppBarButtonState extends ConsumerState<AskRecordAppBarButton> {
   }
 }
 
-/// 현재 MY팀을 로고와 팀 이름으로 보여준다. 탭하면 MY팀 시트가 열려 어느
-/// 탭에서든 바로 바꿀 수 있다. [teamName]이 null이면 로고만 보인다.
-class _FavoriteTeamBadge extends StatelessWidget {
-  const _FavoriteTeamBadge({required this.teamCode, required this.teamName});
+/// MY팀이 없을 때 "MY팀 고르기". 누르면 MY팀 시트가 열린다.
+class _PickTeamButton extends StatelessWidget {
+  const _PickTeamButton();
 
-  final String teamCode;
-  final String? teamName;
+  static const label = _pickLabel;
 
   @override
   Widget build(BuildContext context) {
-    final name = teamName;
     return _AppBarPill(
       onTap: () => showFavoriteTeamPicker(context),
-      padding: EdgeInsets.fromLTRB(
-        _badgeStart,
-        0,
-        name == null ? _badgeEndLogoOnly : _badgeEndWithName,
-        0,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(_pillRadius),
-        border: Border.all(color: AppColors.line, width: _pillBorder),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TeamLogo(teamCode: teamCode, size: _badgeLogoSize),
-          if (name != null) ...[
-            const SizedBox(width: _badgeNameGap),
-            Text(name, maxLines: 1, style: _badgeTextStyle),
-          ],
-        ],
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: _glass(context),
+      child: Center(
+        widthFactor: 1,
+        child: Text(
+          label,
+          maxLines: 1,
+          style: _pillTextStyle.copyWith(color: HeroColors.of(context).onHero),
+        ),
       ),
     );
   }
