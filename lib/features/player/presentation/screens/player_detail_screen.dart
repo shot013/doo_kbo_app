@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/player_position.dart';
 import '../../../../core/error/failures.dart';
+import '../../../../core/providers/clock_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/team_logo.dart';
 import '../../domain/entities/player_detail.dart';
@@ -11,6 +12,7 @@ import '../../domain/entities/player_vs_batter_stat.dart';
 import '../../domain/entities/player_vs_pitcher_stat.dart';
 import '../../domain/entities/player_vs_team_stat.dart';
 import '../providers/player_providers.dart';
+import '../widgets/monthly_stat_chart.dart';
 
 class PlayerDetailScreen extends ConsumerWidget {
   const PlayerDetailScreen({required this.playerId, super.key});
@@ -23,6 +25,7 @@ class PlayerDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detailAsync = ref.watch(playerDetailProvider(playerId));
+    final now = ref.watch(clockProvider)();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -36,7 +39,7 @@ class PlayerDetailScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         child: detailAsync.when(
-          data: (player) => _PlayerDetailBody(player: player),
+          data: (player) => _PlayerDetailBody(player: player, now: now),
           loading: () => const Center(
             child: CircularProgressIndicator(color: AppColors.textPrimary),
           ),
@@ -53,12 +56,14 @@ class PlayerDetailScreen extends ConsumerWidget {
 }
 
 class _PlayerDetailBody extends StatelessWidget {
-  const _PlayerDetailBody({required this.player});
+  const _PlayerDetailBody({required this.player, required this.now});
 
   final PlayerDetail player;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
+    final monthlyChart = player.monthlyChart(now);
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -107,6 +112,10 @@ class _PlayerDetailBody extends StatelessWidget {
             ],
           ),
         ),
+        if (monthlyChart != null) ...[
+          const SizedBox(height: 24),
+          MonthlyStatSection(chart: monthlyChart),
+        ],
         if (player.vsTeamStats.isNotEmpty) ...[
           const SizedBox(height: 24),
           Text(
@@ -214,7 +223,7 @@ class _StatRow extends StatelessWidget {
           style: const TextStyle(color: AppColors.textMuted, fontSize: 14),
         ),
         Text(
-          line.value,
+          line.displayValue,
           style: const TextStyle(
             color: AppColors.textPrimary,
             fontSize: 15,

@@ -43,5 +43,53 @@ void main() {
     expect(find.text('구단별 피안타율'), findsOneWidget);
     expect(find.text('상대 타자별 삼진율'), findsOneWidget);
     expect(find.text('상대 투수별 안타율'), findsNothing);
+
+    // 월별 평균자책 그래프(KAN-177): 더미의 6월은 값이 튀면서 이닝이 적은 달.
+    expect(find.text('월별 평균자책'), findsOneWidget);
+    expect(find.text('2026 정규시즌'), findsOneWidget);
+    expect(find.text('낮을수록 좋아요'), findsOneWidget);
+    expect(find.text('점을 누르면 그 달의 기록을 볼 수 있어요'), findsOneWidget);
+    expect(find.textContaining('빈 세모는 이닝이 적어'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^6월, 평균자책')));
+    await tester.pump();
+    expect(find.text('4경기 · 1²⁄₃이닝 · 5자책'), findsOneWidget);
+    expect(find.text('점을 누르면 그 달의 기록을 볼 수 있어요'), findsNothing);
+
+    // 같은 달을 다시 누르면 풀린다.
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^6월, 평균자책')));
+    await tester.pump();
+    expect(find.text('점을 누르면 그 달의 기록을 볼 수 있어요'), findsOneWidget);
+  });
+
+  testWidgets('shows the monthly batting chart for a batter', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 1.0;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          networkInfoProvider.overrideWithValue(const _FakeNetworkInfo()),
+          playerRemoteDataSourceProvider.overrideWithValue(
+            const PlayerDummyDataSource(),
+          ),
+        ],
+        child: const MaterialApp(home: PlayerDetailScreen(playerId: 'KT-외1')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('월별 타율'), findsOneWidget);
+    expect(find.text('낮을수록 좋아요'), findsNothing);
+    expect(find.text('빈 점은 타수가 적은 달이에요. 참고만 해 주세요.'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^6월, 출전 기록 없음')));
+    await tester.pump();
+    expect(find.text('출전 기록이 없어요'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^7월, 타율')));
+    await tester.pump();
+    expect(find.text('23경기 · 87타수 31안타'), findsOneWidget);
   });
 }
