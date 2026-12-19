@@ -57,6 +57,7 @@ void main() {
       ),
     );
 
+    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
     await tester.tap(find.text('LG'));
     expect(tapped, 'LG');
   });

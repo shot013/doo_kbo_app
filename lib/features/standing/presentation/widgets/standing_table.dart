@@ -7,7 +7,7 @@ import '../../../../core/widgets/team_logo.dart';
 import '../../domain/entities/standing.dart';
 
 /// 순위표 (KAN-179 B6, 예상도 full/05). 열은 순위·팀·승·패·무·승률·게임차,
-/// 10팀이 한 화면에 들어가는 줄 높이 44. MY팀 줄은 옅은 강조색으로 칠하고, 5위
+/// 10팀이 한 화면에 들어가는 줄 높이 44, 줄 끝 화살표. MY팀 줄은 옅은 강조색으로 칠하고, 5위
 /// 아래에 `가을야구 5위까지` 선을 긋는다. 팀 줄을 누르면 [onTeamTap](팀 상세).
 /// 글자 크게에서는 로고와 무 열을 숨기고 칸 사이를 8 띄운다(리뷰 2차 N2).
 class StandingTable extends StatelessWidget {
@@ -54,7 +54,8 @@ abstract final class _Cols {
   static const double draws = 26;
   static double winRate(bool large) => large ? 46 : 50;
   static double gamesBehind(bool large) => large ? 44 : 42;
-  static double gap(bool large) => large ? 6 : 0;
+  static double gap(bool large) => large ? 4 : 0;
+  static double chevron(bool large) => large ? 14 : 20;
 }
 
 class _HeaderRow extends StatelessWidget {
@@ -232,6 +233,20 @@ class _Cells extends StatelessWidget {
           ),
           gap,
           right(gamesBehind, _Cols.gamesBehind(large), override: muted),
+          // 줄 끝 화살표 (A4 "줄 끝 화살표는 그대로", 사용자 결정 2026-12-19).
+          SizedBox(
+            width: _Cols.chevron(large),
+            child: header
+                ? null
+                : Align(
+                    alignment: Alignment.centerRight,
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textFaint,
+                      size: large ? 16 : 20,
+                    ),
+                  ),
+          ),
         ],
       ),
     );
