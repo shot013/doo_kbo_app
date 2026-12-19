@@ -54,6 +54,29 @@ void main() {
     expect(_game(stadium: null).metaPlaceLabel, '18:30');
   });
 
+  test('home card and row labels (KAN-179)', () {
+    expect(_game().cardHeadLabel, '18:30 잠실 · 경기 예정');
+    expect(_game(status: GameStatus.inProgress).cardHeadLabel, '오늘 잠실');
+    expect(
+      _game(status: GameStatus.inProgress, stadium: null).cardHeadLabel,
+      '오늘',
+    );
+    expect(_game(status: GameStatus.finished).cardHeadLabel, '잠실 · 경기 종료');
+    expect(_game(status: GameStatus.inProgress).inningLabel, '진행 중');
+    expect(_game().rowStateLabel, '18:30');
+    expect(
+      _game(scheduledAt: DateTime.utc(2026, 4, 17, 15)).rowStateLabel,
+      '경기 예정',
+    );
+    expect(_game(status: GameStatus.cancelled).rowStateLabel, '경기 취소');
+    expect(_game(status: GameStatus.postponed).rowStateLabel, '경기 연기');
+    expect(_game(status: GameStatus.cancelled).timeAndStadiumLabel, '18:30 잠실');
+    expect(
+      _game(scheduledAt: DateTime.utc(2026, 4, 17, 15)).timeAndStadiumLabel,
+      '잠실',
+    );
+  });
+
   group('baseTimeLabel (B6)', () {
     test('a live game shows the collection time', () {
       final game = _game(

@@ -46,4 +46,16 @@ void main() {
     expect(_standing(streak: '3패').isWinStreak, isFalse);
     expect(_standing().isWinStreak, isFalse);
   });
+
+  test('home top panel labels (KAN-179)', () {
+    expect(_standing().rankLabel, '2위');
+    expect(_standing().gamesBehindShortLabel, '1.5경기 차');
+    expect(_standing(rank: 1, gamesBehind: '0').gamesBehindShortLabel, isNull);
+    expect(_standing(streak: '2승').heroSubLabel, '1.5경기 차 · 2연승');
+    expect(
+      _standing(rank: 1, gamesBehind: '0', streak: '4승').heroSubLabel,
+      '4연승',
+    );
+    expect(_standing(gamesBehind: null).heroSubLabel, isNull);
+  });
 }

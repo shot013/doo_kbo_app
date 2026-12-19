@@ -100,13 +100,7 @@ class AttendanceGame extends Equatable {
 
   /// 경기 추가 카드 윗줄. 예: `잠실 · 경기 종료`
   String get placeAndStatusText {
-    final label = switch (status) {
-      GameStatus.scheduled => '경기 예정',
-      GameStatus.inProgress => '경기 중',
-      GameStatus.finished => '경기 종료',
-      GameStatus.cancelled => '경기 취소',
-      GameStatus.postponed => '경기 연기',
-    };
+    final label = status.label;
     return stadium == null ? label : '$stadium · $label';
   }
 

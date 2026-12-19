@@ -14,7 +14,6 @@ import '../../../../core/widgets/recent_form_badge.dart';
 import '../../../../core/widgets/team_logo.dart';
 import '../../../favorite_team/presentation/providers/favorite_team_providers.dart';
 import '../../../game/presentation/providers/game_providers.dart';
-import '../../../standing/domain/entities/standing.dart';
 import '../../../standing/presentation/providers/standing_providers.dart';
 import '../../../team/presentation/providers/team_providers.dart';
 import '../../../team/presentation/screens/team_detail_screen.dart';
@@ -85,13 +84,13 @@ class _MyTeamStatus extends ConsumerWidget {
             .firstOrNull
             ?.recentForm ??
         const <String>[];
-    final fullName = standing?.teamName ?? _fullName(teamCode);
+    final fullName = standing?.teamName ?? kboTeamName(teamCode);
     // 글자를 크게 키운 기기에서는 짧은 이름을 쓰고 최근 5경기를 아랫줄로 보낸다
     // (리뷰 2차 N1).
     final large = isLargeText(context);
     final name = large ? kboTeamVisibleName(teamCode) : fullName;
 
-    final sub = standing == null ? null : _subLine(standing);
+    final sub = standing?.heroSubLabel;
     final title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -102,7 +101,7 @@ class _MyTeamStatus extends ConsumerWidget {
             children: [
               if (standing != null)
                 TextSpan(
-                  text: ' ${standing.rank}위',
+                  text: ' ${standing.rankLabel}',
                   style: const TextStyle(fontSize: 30),
                 ),
             ],
@@ -162,21 +161,6 @@ class _MyTeamStatus extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  static String? _subLine(Standing standing) {
-    final parts = [
-      standing.gamesBehindShortLabel,
-      standing.streakLabel,
-    ].nonNulls;
-    return parts.isEmpty ? null : parts.join(' · ');
-  }
-
-  static String _fullName(String code) {
-    for (final team in kKboTeams) {
-      if (team.code == code) return team.name;
-    }
-    return code;
   }
 }
 

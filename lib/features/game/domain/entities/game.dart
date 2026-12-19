@@ -106,6 +106,42 @@ class Game extends Equatable {
     ].join(' ');
   }
 
+  /// 이닝 글자. 예: `5회말`, 모르면 `진행 중`.
+  String get inningLabel => currentInning ?? '진행 중';
+
+  /// MY팀 경기 카드 윗줄 왼쪽 (KAN-179 예상도 full/01). 경기 중 `오늘 잠실`
+  /// (뒤에 이닝을 따로 붙인다), 끝남 `잠실 · 경기 종료`, 그 밖 `18:30 잠실 · 경기 예정`.
+  String get cardHeadLabel {
+    final stadium = this.stadium ?? '';
+    return switch (status) {
+      GameStatus.inProgress => stadium.isEmpty ? '오늘' : '오늘 $stadium',
+      GameStatus.finished => [
+        if (stadium.isNotEmpty) stadium,
+        status.label,
+      ].join(' · '),
+      _ => [
+        if (metaPlaceLabel.isNotEmpty) metaPlaceLabel,
+        GameStatus.scheduled.label,
+      ].join(' · '),
+    };
+  }
+
+  /// 취소·연기 카드 윗줄. 예: `18:30 잠실`. 시각이 없으면 구장만.
+  String get timeAndStadiumLabel {
+    final stadium = this.stadium ?? '';
+    return [
+      if (hasStartTime) startTimeLabel,
+      if (stadium.isNotEmpty) stadium,
+    ].join(' ');
+  }
+
+  /// 홈 한 줄 목록의 상태 글자. 예정은 시작 시각, 경기 중은 이닝.
+  String get rowStateLabel => switch (status) {
+    GameStatus.scheduled => hasStartTime ? startTimeLabel : status.label,
+    GameStatus.inProgress => inningLabel,
+    _ => status.label,
+  };
+
   /// 점수 옆 `HH:MM 기준` (KAN-153 B6). 진행 중인 경기, 그리고 시작 시각이
   /// 지났는데 아직 경기 예정인 경기에만 적는다. 서버 시각이 없으면 null.
   String? baseTimeLabel(DateTime now) {

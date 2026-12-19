@@ -224,14 +224,13 @@ class _CardHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hero = HeroColors.of(context);
-    final stadium = game.stadium ?? '';
     final baseTime = game.baseTimeLabel(now);
     final List<Widget> left;
     Widget? right = baseTime == null ? null : Text(baseTime);
     switch (game.status) {
       case GameStatus.inProgress:
         left = [
-          Text(stadium.isEmpty ? '오늘' : '오늘 $stadium'),
+          Text(game.cardHeadLabel),
           const SizedBox(width: 6),
           Container(
             width: 8,
@@ -243,7 +242,7 @@ class _CardHead extends StatelessWidget {
           ),
           const SizedBox(width: 5),
           Text(
-            game.currentInning ?? '진행 중',
+            game.inningLabel,
             style: const TextStyle(
               color: AppColors.textPrimary,
               fontWeight: FontWeight.w700,
@@ -251,9 +250,7 @@ class _CardHead extends StatelessWidget {
           ),
         ];
       case GameStatus.finished:
-        left = [
-          Text([stadium, '경기 종료'].where((s) => s.isNotEmpty).join(' · ')),
-        ];
+        left = [Text(game.cardHeadLabel)];
         right = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -265,11 +262,10 @@ class _CardHead extends StatelessWidget {
           ],
         );
       case GameStatus.scheduled || GameStatus.cancelled || GameStatus.postponed:
-        final place = game.metaPlaceLabel;
         left = [
           Flexible(
             child: Text(
-              [if (place.isNotEmpty) place, '경기 예정'].join(' · '),
+              game.cardHeadLabel,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -450,10 +446,7 @@ class _CancelledGameCard extends ConsumerWidget {
     final attended = ref.watch(
       attendanceRecordsProvider.select((list) => list.contains(game.id)),
     );
-    final place = [
-      if (game.hasStartTime) game.startTimeLabel,
-      if ((game.stadium ?? '').isNotEmpty) game.stadium!,
-    ].join(' ');
+    final place = game.timeAndStadiumLabel;
     const nameStyle = TextStyle(
       color: AppColors.textPrimary,
       fontSize: 16,
@@ -476,10 +469,7 @@ class _CancelledGameCard extends ConsumerWidget {
                   ),
                 ),
               ),
-              StatusBadge(
-                label: game.status == GameStatus.postponed ? '경기 연기' : '경기 취소',
-                tone: BadgeTone.gray,
-              ),
+              StatusBadge(label: game.status.label, tone: BadgeTone.gray),
             ],
           ),
           const SizedBox(height: 12),
@@ -683,7 +673,7 @@ class _GameRow extends ConsumerWidget {
           );
     final large = isLargeText(context);
     final stadium = game.stadium ?? '';
-    final state = gameRowStateLabel(game);
+    final state = game.rowStateLabel;
 
     final score = game.hasScore
         ? RowScore(away: game.awayScore!, home: game.homeScore!)
@@ -826,15 +816,6 @@ class _GameRow extends ConsumerWidget {
     );
   }
 }
-
-/// 한 줄 목록의 상태 글자. 예정은 시작 시각, 경기 중은 이닝.
-String gameRowStateLabel(Game game) => switch (game.status) {
-  GameStatus.scheduled => game.hasStartTime ? game.startTimeLabel : '경기 예정',
-  GameStatus.inProgress => game.currentInning ?? '진행 중',
-  GameStatus.finished => '경기 종료',
-  GameStatus.cancelled => '경기 취소',
-  GameStatus.postponed => '경기 연기',
-};
 
 /// 한 줄 목록의 점수 `1 : 4` (18). 이긴 쪽(비기면 둘 다) 굵게.
 class RowScore extends StatelessWidget {
