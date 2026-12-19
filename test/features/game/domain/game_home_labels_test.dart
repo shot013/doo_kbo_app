@@ -54,6 +54,52 @@ void main() {
     expect(_game(stadium: null).metaPlaceLabel, '18:30');
   });
 
+  test('starter labels leave out a missing starter (KAN-179)', () {
+    final game = Game(
+      id: 'g',
+      seasonYear: 2026,
+      gameDate: '2026-04-18',
+      scheduledAt: DateTime.utc(2026, 4, 18, 9, 30),
+      stadium: '잠실',
+      homeTeamCode: 'OB',
+      homeTeamName: '두산 베어스',
+      awayTeamCode: 'LG',
+      awayTeamName: 'LG 트윈스',
+      homeScore: null,
+      awayScore: null,
+      homeStarterPitcher: ' ',
+      awayStarterPitcher: '임찬규',
+      currentInning: null,
+      status: GameStatus.scheduled,
+    );
+    expect(game.awayStarterLabel, '선발 임찬규');
+    expect(game.homeStarterLabel, '');
+    expect(_game().homeStarterLabel, '');
+  });
+
+  test('home card and row labels (KAN-179)', () {
+    expect(_game().cardHeadLabel, '18:30 잠실 · 경기 예정');
+    expect(_game(status: GameStatus.inProgress).cardHeadLabel, '오늘 잠실');
+    expect(
+      _game(status: GameStatus.inProgress, stadium: null).cardHeadLabel,
+      '오늘',
+    );
+    expect(_game(status: GameStatus.finished).cardHeadLabel, '잠실 · 경기 종료');
+    expect(_game(status: GameStatus.inProgress).inningLabel, '진행 중');
+    expect(_game().rowStateLabel, '18:30');
+    expect(
+      _game(scheduledAt: DateTime.utc(2026, 4, 17, 15)).rowStateLabel,
+      '경기 예정',
+    );
+    expect(_game(status: GameStatus.cancelled).rowStateLabel, '경기 취소');
+    expect(_game(status: GameStatus.postponed).rowStateLabel, '경기 연기');
+    expect(_game(status: GameStatus.cancelled).timeAndStadiumLabel, '18:30 잠실');
+    expect(
+      _game(scheduledAt: DateTime.utc(2026, 4, 17, 15)).timeAndStadiumLabel,
+      '잠실',
+    );
+  });
+
   group('baseTimeLabel (B6)', () {
     test('a live game shows the collection time', () {
       final game = _game(
@@ -100,13 +146,18 @@ void main() {
         home: 'SS',
         homeName: 'SSG 랜더스',
       );
-      expect(game.nextGameLabel('LG'), '04.21 (화) 18:30 · 문학 · SSG전');
-      expect(game.nextGameLabel('SS'), '04.21 (화) 18:30 · 문학 · LG전');
+      expect(game.nextGameLabel('LG'), '04.21 (화) 18:30 · 문학 SSG전');
+      expect(game.nextGameLabel('SS'), '04.21 (화) 18:30 · 문학 LG전');
     });
 
     test('leaves out a missing stadium', () {
       expect(_game(stadium: null).nextGameLabel('LG'), '04.18 (토) 18:30 · 두산전');
     });
+  });
+
+  test('previewHeadLabel names the date and the stadium', () {
+    expect(_game().previewHeadLabel, '04.18 (토) · 잠실');
+    expect(_game(stadium: null).previewHeadLabel, '04.18 (토)');
   });
 
   test('state helpers', () {

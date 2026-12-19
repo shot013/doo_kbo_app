@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/constants/kbo_teams.dart';
 import '../../../../core/utils/date_label.dart';
 import 'player_movement.dart';
 
@@ -28,6 +29,10 @@ class TeamMovements extends Equatable {
 
   /// 이탈 (방출·군 입대·임의해지, 치료·재활 포함). 최신순.
   final List<PlayerMovement> outgoing;
+
+  /// 위쪽 면 큰 줄. 예: `영입 3 · 잔류 2 · 이탈 4` (KAN-179 예상도 stove-team).
+  String get countLine =>
+      '영입 $incomingCount · 잔류 $stayCount · 이탈 $outgoingCount';
 
   /// 홈 카드에 보일 최근 이동 (FA 자격 취득을 뺀 모든 종류).
   List<PlayerMovement> recent(int count) {
@@ -87,14 +92,27 @@ class PlayerMovements extends Equatable {
 
   bool get isEmpty => movements.isEmpty;
 
-  /// 예: `2027 시즌 대비 · 12.01 업데이트 · 최근 날짜순`. 수집 시각은 기기
-  /// 시간대로.
-  String get headerText {
+  /// 홈 전력 보강 현황 첫 줄 끝. 예: `12.02 업데이트`. 수집 시각이 없으면 null.
+  String? get updatedText {
     final scraped = lastScrapedAt?.toLocal();
-    if (scraped == null) return '$seasonYear 시즌 대비 · 최근 날짜순';
+    if (scraped == null) return null;
     final month = scraped.month.toString().padLeft(2, '0');
     final day = scraped.day.toString().padLeft(2, '0');
-    return '$seasonYear 시즌 대비 · $month.$day 업데이트 · 최근 날짜순';
+    return '$month.$day 업데이트';
+  }
+
+  /// 위쪽 면 윗줄. 구단을 고르면 `두산 스토브리그 · 12.18 기준`, 전체면
+  /// `2026-27 스토브리그 · 12.18 기준` (KAN-179 예상도 stove-*). 수집 시각이
+  /// 없으면 `· 기준`을 뺀다.
+  String heroCaption(String? teamCode) {
+    final previous = seasonYear - 1;
+    final next = (seasonYear % 100).toString().padLeft(2, '0');
+    final title = teamCode == null
+        ? '$previous-$next'
+        : kboTeamVisibleName(teamCode);
+    final scraped = lastScrapedAt?.toLocal();
+    if (scraped == null) return '$title 스토브리그';
+    return '$title 스토브리그 · ${monthDayLabel(isoDate(scraped))} 기준';
   }
 
   /// 전체 보기: 모든 구단의 모든 이동을 최신순으로 한 줄씩. 트레이드·FA 이적은
@@ -199,6 +217,10 @@ class RecentMovements extends Equatable {
   String get guideText =>
       '최근 ${PlayerMovements.recentDays}일 (${monthDayLabel(from)} ~ '
       '${monthDayLabel(to)}) 이동이에요. 그 전 소식은 구단을 골라 보세요.';
+
+  /// 위쪽 면 큰 줄. 예: `최근 7일 이동 12명`.
+  String get countLine =>
+      '최근 ${PlayerMovements.recentDays}일 이동 ${movements.length}명';
 
   static const emptyText = '최근 ${PlayerMovements.recentDays}일 동안 이동이 없어요';
 

@@ -40,6 +40,17 @@ void main() {
     expect(opener.matchupText('KT'), '3.27 (토) 개막전 2경기');
   });
 
+  test('hero lines name the favorite team opener (KAN-179)', () {
+    expect(opener.heroDateTime('LG'), startsWith('03.27 (토)'));
+    expect(opener.heroCaption('LG'), '개막전 · 잠실 두산전');
+    expect(opener.heroCaption('KT'), '개막전 2경기');
+    expect(opener.heroCaption(null), '개막전 2경기');
+    final noStadium = SeasonOpener.fromGames(2027, [
+      testGame('a', date: '2027-03-27', stadium: null),
+    ])!;
+    expect(noStadium.heroCaption('LG'), '개막전 · 두산전');
+  });
+
   test('no schedule is null', () {
     expect(SeasonOpener.fromGames(2027, const []), isNull);
   });

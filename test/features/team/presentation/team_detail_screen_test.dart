@@ -7,6 +7,9 @@ import 'package:jikgwan/core/storage/shared_preferences_provider.dart';
 import 'package:jikgwan/core/utils/result.dart';
 import 'package:jikgwan/features/favorite_team/domain/repositories/favorite_team_repository.dart';
 import 'package:jikgwan/features/favorite_team/presentation/providers/favorite_team_providers.dart';
+import 'package:jikgwan/features/standing/data/datasources/standing_remote_data_source.dart';
+import 'package:jikgwan/features/standing/data/models/standing_model.dart';
+import 'package:jikgwan/features/standing/presentation/providers/standing_providers.dart';
 import 'package:jikgwan/features/team/data/datasources/team_remote_data_source.dart';
 import 'package:jikgwan/features/team/data/models/team_detail_model.dart';
 import 'package:jikgwan/features/team/data/models/team_summary_model.dart';
@@ -40,6 +43,30 @@ class _FakeTeams implements TeamRemoteDataSource {
   );
 }
 
+class _FakeStandings implements StandingRemoteDataSource {
+  const _FakeStandings();
+
+  @override
+  Future<List<StandingModel>> getStandings({int? seasonYear}) async => const [
+    StandingModel(
+      seasonYear: 2026,
+      teamCode: 'LG',
+      teamName: 'LG 트윈스',
+      rank: 1,
+      gamesPlayed: 10,
+      wins: 7,
+      losses: 3,
+      draws: 0,
+      winRate: '0.700',
+      gamesBehind: '0.0',
+      streak: '2승',
+      last10: '7승0무3패',
+      homeRecord: null,
+      awayRecord: null,
+    ),
+  ];
+}
+
 class _FailingSave implements FavoriteTeamRepository {
   @override
   Future<Result<String?>> getFavoriteTeamCode() async => const Ok(null);
@@ -67,6 +94,9 @@ Future<ProviderContainer> _pump(
       overrides: [
         networkInfoProvider.overrideWithValue(const _FakeNetworkInfo()),
         teamRemoteDataSourceProvider.overrideWithValue(_FakeTeams()),
+        standingRemoteDataSourceProvider.overrideWithValue(
+          const _FakeStandings(),
+        ),
         sharedPreferencesProvider.overrideWithValue(sharedPreferences),
         if (repository != null)
           favoriteTeamRepositoryProvider.overrideWithValue(repository),
@@ -90,6 +120,15 @@ void main() {
     expect(find.text('W'), findsNothing);
   });
 
+  testWidgets('hero shows the season and the ongoing streak from standings', (
+    tester,
+  ) async {
+    await _pump(tester);
+
+    expect(find.text('2026 정규시즌'), findsOneWidget);
+    expect(find.text('2승 중'), findsOneWidget);
+  });
+
   testWidgets('star sets this team as the MY team and can be undone', (
     tester,
   ) async {
@@ -104,7 +143,7 @@ void main() {
     final saved = await SharedPreferences.getInstance();
     expect(saved.getString('favorite_team_code'), 'LG');
     expect(find.text('MY팀'), findsOneWidget);
-    expect(find.byIcon(Icons.star), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
     expect(find.text('MY팀을 LG로 정했어요'), findsOneWidget);
 
     await tester.tap(find.text('되돌리기'));

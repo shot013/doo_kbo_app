@@ -11,12 +11,11 @@ import '../../domain/entities/home_mode.dart';
 import '../providers/home_mode_providers.dart';
 import '../widgets/home_footer.dart';
 import '../widgets/my_attendance_section.dart';
-import '../widgets/my_team_card.dart';
 import '../widgets/recent_game_section.dart';
 import '../widgets/today_game_section.dart';
 import 'offseason_home.dart';
 
-/// HOME 탭. 경기가 있는 기간에는 시즌 홈, 경기가 없는 기간에는 비시즌 홈을
+/// 홈 탭. 경기가 있는 기간에는 시즌 홈, 경기가 없는 기간에는 비시즌 홈을
 /// 보인다 (킥오프 1605672 3장).
 class HomeBody extends ConsumerWidget {
   const HomeBody({super.key});
@@ -54,25 +53,20 @@ class _SeasonHome extends ConsumerWidget {
           ref.invalidate(nextGameProvider(teamCode));
         }
       },
-      // 세로 간격은 KAN-153 디자인 09 "시즌 홈 세로 간격"을 따른다.
-      child: const SingleChildScrollView(
-        physics: AlwaysScrollableScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TodayDateLabel(),
-            SizedBox(height: 10),
-            MyTeamSlot(),
-            TodayGameSection(),
-            SizedBox(height: 24),
-            MyAttendanceSection(),
-            SizedBox(height: 24),
-            RecentGameSection(),
-            SizedBox(height: 24),
-            HomeFooter(),
-            BottomNavSpacer(),
-          ],
-        ),
+      // 위쪽 면에 MY팀 순위와 흐름, 그 위로 겹친 카드에 오늘 MY팀 경기, 그 아래
+      // 다른 경기·나의 직관·어제 결과 (KAN-179 예상도 full/01).
+      child: ListView(
+        padding: EdgeInsets.zero,
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: const [
+          SeasonHomeTop(),
+          OtherGamesSection(),
+          MyAttendanceSection(),
+          RecentGameSection(),
+          SizedBox(height: 16),
+          HomeFooter(),
+          BottomNavSpacer(),
+        ],
       ),
     );
   }

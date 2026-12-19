@@ -1,5 +1,6 @@
 import '../../../../core/constants/player_position.dart';
 import '../../domain/entities/player_detail.dart';
+import '../../domain/entities/player_monthly_stat.dart';
 import '../../domain/entities/player_stat_line.dart';
 import '../../domain/entities/player_vs_batter_stat.dart';
 import '../../domain/entities/player_vs_pitcher_stat.dart';
@@ -17,6 +18,9 @@ final class PlayerDetailModel extends PlayerDetail {
     required super.vsTeamStats,
     required super.vsPitcherStats,
     required super.vsBatterStats,
+    super.seasonYear,
+    super.monthlyBattingStats,
+    super.monthlyPitchingStats,
   });
 
   factory PlayerDetailModel.fromJson(Map<String, dynamic> json) {
@@ -26,6 +30,10 @@ final class PlayerDetailModel extends PlayerDetail {
         json['vsPitcherStats'] as List<dynamic>? ?? const [];
     final vsBatterStatsJson =
         json['vsBatterStats'] as List<dynamic>? ?? const [];
+    final monthlyBattingJson =
+        json['monthlyBattingStats'] as List<dynamic>? ?? const [];
+    final monthlyPitchingJson =
+        json['monthlyPitchingStats'] as List<dynamic>? ?? const [];
     return PlayerDetailModel(
       id: json['id'] as String,
       name: json['name'] as String,
@@ -75,6 +83,40 @@ final class PlayerDetailModel extends PlayerDetail {
             ),
           )
           .toList(),
+      seasonYear: json['seasonYear'] as int?,
+      monthlyBattingStats: monthlyBattingJson
+          .map((entry) => _monthlyBatting(entry as Map<String, dynamic>))
+          .toList(),
+      monthlyPitchingStats: monthlyPitchingJson
+          .map((entry) => _monthlyPitching(entry as Map<String, dynamic>))
+          .toList(),
     );
   }
 }
+
+List<int> _months(Map<String, dynamic> json) => [
+  for (final month in json['months'] as List<dynamic>? ?? const [])
+    month as int,
+];
+
+PlayerMonthlyBattingStat _monthlyBatting(Map<String, dynamic> json) =>
+    PlayerMonthlyBattingStat(
+      months: _months(json),
+      label: json['label'] as String,
+      games: json['games'] as int,
+      atBats: json['atBats'] as int,
+      hits: json['hits'] as int,
+      avg: json['avg'] as String?,
+      lowSample: json['lowSample'] as bool? ?? false,
+    );
+
+PlayerMonthlyPitchingStat _monthlyPitching(Map<String, dynamic> json) =>
+    PlayerMonthlyPitchingStat(
+      months: _months(json),
+      label: json['label'] as String,
+      games: json['games'] as int,
+      inningsPitched: json['inningsPitched'] as String,
+      earnedRuns: json['earnedRuns'] as int,
+      era: json['era'] as String?,
+      lowSample: json['lowSample'] as bool? ?? false,
+    );

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jikgwan/core/providers/clock_provider.dart';
 import 'package:jikgwan/core/storage/shared_preferences_provider.dart';
+import 'package:jikgwan/core/theme/app_colors.dart';
 import 'package:jikgwan/core/theme/app_theme.dart';
 import 'package:jikgwan/core/widgets/team_logo.dart';
 import 'package:jikgwan/features/ask_record/presentation/screens/ask_record_screen.dart';
@@ -61,7 +62,7 @@ Future<Widget> _wrap() async {
       sharedPreferencesProvider.overrideWithValue(sharedPreferences),
       clockProvider.overrideWithValue(() => _now),
     ],
-    child: MaterialApp.router(theme: AppTheme.dark, routerConfig: router),
+    child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
   );
 }
 
@@ -101,7 +102,7 @@ void main() {
     await tester.pumpWidget(await _wrap());
     await tester.pumpAndSettle();
 
-    expect(find.text('직관'), findsOneWidget);
+    expect(find.text('직관.', findRichText: true), findsOneWidget);
     expect(find.byType(TeamLogo), findsNothing);
   });
 
@@ -121,36 +122,46 @@ void main() {
     expect(find.byType(TeamLogo), findsOneWidget);
   });
 
-  testWidgets('badge shows the team display name, not the code', (
-    tester,
-  ) async {
+  testWidgets('MY팀이 없으면 "MY팀 고르기"를 보이고 누르면 MY팀 시트가 열린다', (tester) async {
     await tester.pumpWidget(await _wrap());
     await tester.pumpAndSettle();
 
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(HomeAppBar)),
-    );
-    await container.read(favoriteTeamCodeProvider.notifier).select('OB');
-    await tester.pumpAndSettle();
+    expect(find.text('MY팀 고르기'), findsOneWidget);
+    await tester.tap(find.text('MY팀 고르기'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(BottomSheet), findsOneWidget);
+  });
 
-    expect(find.text('두산'), findsOneWidget);
-    expect(find.text('OB'), findsNothing);
+  testWidgets('MY팀을 고르면 위쪽 면이 그 팀 색이 된다 (한화는 진한 글자)', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.light('HH'),
+          home: const Scaffold(appBar: HomeAppBar()),
+        ),
+      ),
+    );
+    final appBar = tester.widget<AppBar>(find.byType(AppBar));
+    expect(appBar.backgroundColor, AppColors.teamHero['HH']);
+    final label = tester.widget<Text>(find.text(AskRecordAppBarButton.label));
+    expect(label.style?.color, AppColors.textPrimary);
   });
 
   group('AI 질문 버튼 (KAN-171)', () {
-    testWidgets('MY팀이 없으면 버튼만 오른쪽 끝(여백 16)에 둔다', (tester) async {
+    testWidgets('글자 버튼(높이 36)이고 반짝이 아이콘이 없다', (tester) async {
       _setScreen(tester, width: 390);
       await tester.pumpWidget(await _wrap());
       await tester.pumpAndSettle();
 
       expect(find.text(AskRecordAppBarButton.label), findsOneWidget);
-      expect(find.byIcon(Icons.auto_awesome), findsOneWidget);
+      // 반짝이 아이콘 없이 글자만 (A6).
+      expect(find.byIcon(Icons.auto_awesome), findsNothing);
       final button = find.byType(Ink).first;
-      expect(tester.getTopRight(button).dx, 390 - 16);
       expect(tester.getSize(button).height, 36);
     });
 
-    testWidgets('MY팀 배지 왼쪽에 사이 8로 둔다', (tester) async {
+    testWidgets('MY팀 칩 왼쪽에 사이 8로 두고 칩은 오른쪽 끝(여백 12)', (tester) async {
       _setScreen(tester, width: 390);
       await tester.pumpWidget(await _wrap());
       await tester.pumpAndSettle();
@@ -161,7 +172,7 @@ void main() {
       final button = tester.getRect(inks.at(0));
       final badge = tester.getRect(inks.at(1));
       expect(badge.left - button.right, 8);
-      expect(badge.right, 390 - 16);
+      expect(badge.right, 390 - 12);
     });
 
     testWidgets('읽어 주기 이름은 보이는 글자로 시작한다', (tester) async {
@@ -242,7 +253,7 @@ void main() {
       await _selectTeam(tester, 'HT');
 
       expect(tester.takeException(), isNull);
-      expect(find.text('KIA'), findsOneWidget);
+      expect(find.byType(TeamLogo), findsOneWidget);
       expect(find.text(AskRecordAppBarButton.label), findsOneWidget);
     });
 
@@ -257,19 +268,7 @@ void main() {
       final scaler = MediaQuery.textScalerOf(
         tester.element(find.text(AskRecordAppBarButton.label)),
       );
-      expect(scaler.scale(text.style!.fontSize!), closeTo(13 * 1.3, 0.01));
-    });
-
-    testWidgets('그래도 자리가 모자라면 배지의 팀 이름부터 숨긴다', (tester) async {
-      _setScreen(tester, width: 280, scale: 1.3);
-      await tester.pumpWidget(await _wrap());
-      await tester.pumpAndSettle();
-      await _selectTeam(tester, 'HT');
-
-      expect(tester.takeException(), isNull);
-      expect(find.text('KIA'), findsNothing);
-      expect(find.byType(TeamLogo), findsOneWidget);
-      expect(find.text(AskRecordAppBarButton.label), findsOneWidget);
+      expect(scaler.scale(text.style!.fontSize!), closeTo(14 * 1.3, 0.01));
     });
   });
 }

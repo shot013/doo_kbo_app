@@ -21,6 +21,9 @@ class PinchHitterSummary extends Equatable {
   /// 예: `대타 2명`
   String get countLabel => '대타 $count명';
 
+  /// 대타 성적 칸 윗줄. 예: `두산 · 대타 2명`
+  String teamCountLabel(String teamName) => '$teamName · $countLabel';
+
   /// 예: `1타수 1안타 1타점`, `2타수 무안타`
   String get lineLabel {
     final parts = <String>[
@@ -70,19 +73,23 @@ class PinchHitterAppearance extends Equatable {
   /// 않는다 (KAN-8 v2).
   final int rbi;
 
-  /// 예: `8회말`
-  String get inningText => inningLabel(inning, half);
+  /// 이닝 칸 윗줄 숫자. 예: `8`
+  String get inningNumberText => '$inning';
 
-  /// 예: `대타 표중견`
-  String get title => '대타 $playerName';
+  /// 이닝 칸 아랫줄 초·말. 모르면 빈 문자열.
+  String get halfText => half?.label ?? '';
 
-  /// 예: `노우익 대신 · vs 홍좌완`
-  String get matchupText {
-    final parts = <String>[
-      if (replacedPlayerName != null) '$replacedPlayerName 대신',
-      if (pitcherName != null) 'vs $pitcherName',
-    ];
-    return parts.join(' · ');
+  /// 기용 줄 윗줄 (KAN-179 예상도 full/04). 예: `표중견 (노우익 대신)`.
+  /// 바뀐 선수를 모르면 이름만.
+  String get nameLine {
+    final replaced = replacedPlayerName;
+    return replaced == null ? playerName : '$playerName ($replaced 대신)';
+  }
+
+  /// 기용 줄 아랫줄. 예: `vs 홍좌완`. 타석 전에 이닝이 끝났으면 빈 문자열.
+  String get pitcherLine {
+    final pitcher = pitcherName;
+    return pitcher == null ? '' : 'vs $pitcher';
   }
 
   /// 예: `2루타 · 1타점`, `삼진`. 타석에 서기 전에 이닝이 끝났으면 null

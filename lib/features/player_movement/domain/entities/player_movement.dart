@@ -57,7 +57,9 @@ enum MovementKind {
 }
 
 /// 배지 색의 갈래: 영입(초록), 잔류(금색), FA 자격(파랑), 그 밖(회색).
-enum MovementTone { incoming, stay, faEligible, neutral }
+/// 배지 색의 뜻 (KAN-179 리뷰 1차 반영 규칙): 들어옴, 남음, 다른 팀으로 나감,
+/// 그 밖(방출·은퇴·입대·재활), FA 자격.
+enum MovementTone { incoming, stay, outgoing, faEligible, neutral }
 
 /// 선수 한 명의 이동 하나 (정책서 5.10, 킥오프 1605672 3장).
 class PlayerMovement extends Equatable {
@@ -133,7 +135,14 @@ class PlayerMovement extends Equatable {
       : switch (direction) {
           MovementDirection.incoming => MovementTone.incoming,
           MovementDirection.stay => MovementTone.stay,
-          _ => MovementTone.neutral,
+          MovementDirection.outgoing => switch (type) {
+            MovementType.fa ||
+            MovementType.trade ||
+            MovementType.secondDraft ||
+            MovementType.compensation => MovementTone.outgoing,
+            _ => MovementTone.neutral,
+          },
+          null => MovementTone.neutral,
         };
 
   /// 예: `김직관 · 외야수`, `신인 지명권 · 2027 신인드래프트 3R`
@@ -146,6 +155,20 @@ class PlayerMovement extends Equatable {
 
   /// 예: `11.28`
   String get dateText => monthDayLabel(date);
+
+  /// 전력 보강 현황 줄에서 이름 옆 흐린 글자. 예: `투수`, 신인 지명권은
+  /// `2027 신인드래프트 3R` (KAN-179 예상도 stove-*). 없으면 null.
+  String? get nameNote {
+    final note = detail ?? position;
+    return note == null || note.isEmpty ? null : note;
+  }
+
+  /// 전력 보강 현황 줄 아랫줄. 구단별 보기는 [teamViewCaption], 전체 보기는
+  /// [leagueViewCaption] 뒤에 날짜. 예: `KT에서 이적 · 12.04`, `12.04`.
+  String listCaption({required bool league}) {
+    final caption = league ? leagueViewCaption : teamViewCaption;
+    return caption.isEmpty ? dateText : '$caption · $dateText';
+  }
 
   String get teamName => kboTeamVisibleName(teamCode);
 

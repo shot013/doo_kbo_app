@@ -9,7 +9,12 @@ import 'package:jikgwan/features/game/data/models/game_model.dart';
 import 'package:jikgwan/features/game/domain/entities/game_status.dart';
 import 'package:jikgwan/features/game/presentation/screens/game_preview_screen.dart';
 import 'package:jikgwan/features/game_summary/presentation/screens/game_summary_screen.dart';
+import 'package:jikgwan/features/home/presentation/widgets/my_team_card.dart';
 import 'package:jikgwan/features/home/presentation/widgets/today_game_section.dart';
+import 'package:jikgwan/features/standing/data/datasources/standing_remote_data_source.dart';
+import 'package:jikgwan/features/standing/presentation/providers/standing_providers.dart';
+import 'package:jikgwan/features/team/data/datasources/team_remote_data_source.dart';
+import 'package:jikgwan/features/team/presentation/providers/team_providers.dart';
 import 'package:jikgwan/features/usage_metrics/presentation/providers/usage_metrics_providers.dart';
 import 'package:jikgwan/features/usage_metrics/presentation/usage_tracker.dart';
 
@@ -115,8 +120,11 @@ final _nextGame = GameModel(
 final _routes = [
   GoRoute(
     path: '/',
-    builder: (context, state) =>
-        const Scaffold(body: SingleChildScrollView(child: TodayGameSection())),
+    builder: (context, state) => const Scaffold(
+      body: SingleChildScrollView(
+        child: Column(children: [SeasonHomeTop(), OtherGamesSection()]),
+      ),
+    ),
   ),
   GoRoute(
     path: GameSummaryScreen.routePath,
@@ -140,6 +148,24 @@ final _routes = [
 
 late _RecordingTracker _tracker;
 
+/// 오늘 경기 목록 안에서만 찾는다 (팀 고르기 칸에도 팀 이름이 있다).
+Finder _inList(Finder finder) =>
+    find.descendant(of: find.byType(OtherGamesSection), matching: finder);
+
+/// 더미 자료의 300ms 지연을 넘긴다.
+Future<void> _settleData(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pumpAndSettle();
+}
+
+/// 위쪽 면의 순위·최근 5경기는 더미 자료로.
+final _dataOverrides = [
+  standingRemoteDataSourceProvider.overrideWithValue(
+    const StandingDummyDataSource(),
+  ),
+  teamRemoteDataSourceProvider.overrideWithValue(const TeamDummyDataSource()),
+];
+
 Future<AttendanceHarness> _pump(
   WidgetTester tester, {
   required List<GameModel> today,
@@ -155,22 +181,58 @@ Future<AttendanceHarness> _pump(
   await harness.pump(
     tester,
     routes: _routes,
-    overrides: [usageTrackerProvider.overrideWithValue(_tracker)],
+    overrides: [
+      usageTrackerProvider.overrideWithValue(_tracker),
+      ..._dataOverrides,
+    ],
   );
+  await _settleData(tester);
   return harness;
 }
 
 void main() {
   group('without a MY team', () {
-    testWidgets('shows every game with a small attend button', (tester) async {
+    testWidgets('shows the team picker and every game with a small button', (
+      tester,
+    ) async {
       await _pump(tester, today: [_lgGame, _hhGame]);
 
-      expect(find.text('MY팀 고르기'), findsOneWidget);
-      expect(find.text('LG'), findsOneWidget);
-      expect(find.text('한화'), findsOneWidget);
+      expect(find.text('응원하는 팀을 골라 주세요'), findsOneWidget);
+      expect(find.text('오늘 경기 2'), findsOneWidget);
+      expect(_inList(find.text('LG')), findsOneWidget);
+      expect(_inList(find.text('한화')), findsOneWidget);
       expect(find.byKey(const ValueKey('smallAttendButton')), findsNWidgets(2));
       expect(find.text('오늘 직관해요'), findsNothing);
-      expect(find.textContaining('다른 경기'), findsNothing);
+      expect(find.text('다른 경기'), findsNothing);
+    });
+
+    testWidgets('picking a team from the card makes it the MY team', (
+      tester,
+    ) async {
+      final harness = await _pump(tester, today: [_lgGame, _hhGame]);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MyTeamPickCard),
+          matching: find.text('한화'),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 3));
+      await _settleData(tester);
+
+      expect(harness.prefs.getString('favorite_team_code'), 'HH');
+      expect(find.text('응원하는 팀을 골라 주세요'), findsNothing);
+      expect(_tracker.actions, contains('home_card_tap:pick_team'));
+    });
+
+    testWidgets('closing the card leaves only the top panel', (tester) async {
+      await _pump(tester, today: [_lgGame]);
+
+      await tester.tap(find.byTooltip('닫기'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('응원하는 팀을 골라 주세요'), findsNothing);
+      expect(find.text('오늘 경기 1'), findsOneWidget);
     });
 
     testWidgets('the empty card only says there is no game', (tester) async {
@@ -178,7 +240,6 @@ void main() {
 
       expect(find.text('오늘은 경기가 없어요'), findsOneWidget);
       expect(find.textContaining('MY팀 경기'), findsNothing);
-      expect(find.text('예정된 경기가 없는 날이에요'), findsNothing);
       expect(find.text('다음 경기'), findsNothing);
     });
 
@@ -207,7 +268,7 @@ void main() {
         final harness = await _pump(tester, today: [_lgGame]);
 
         // 작은 직관 버튼 바로 아래의 원정 팀 이름.
-        await tester.tap(find.text('LG'));
+        await tester.tap(_inList(find.text('LG')));
         await tester.pumpAndSettle();
 
         expect(find.text('preview:lg'), findsOneWidget);
@@ -220,29 +281,18 @@ void main() {
   });
 
   group('with a MY team', () {
-    testWidgets('shows MY team games with the large button and folds others', (
+    testWidgets('shows the MY team card and lists the other games', (
       tester,
     ) async {
       await _pump(tester, today: [_lgGame, _hhGame], myTeam: 'LG');
 
-      expect(find.text('MY팀 바꾸기'), findsOneWidget);
       expect(find.text('LG'), findsOneWidget);
       expect(find.text('오늘 직관해요'), findsOneWidget);
-      expect(find.text('한화'), findsNothing);
-      expect(find.text('다른 경기 1개 보기'), findsOneWidget);
-      expect(find.byKey(const ValueKey('smallAttendButton')), findsNothing);
-
-      await tester.tap(find.text('다른 경기 1개 보기'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('다른 경기 접기'), findsOneWidget);
+      expect(find.text('다른 경기'), findsOneWidget);
+      expect(find.text('경기 1'), findsOneWidget);
       expect(find.text('한화'), findsOneWidget);
       expect(find.byKey(const ValueKey('smallAttendButton')), findsOneWidget);
-      expect(_tracker.actions, ['home_card_tap:other_games']);
-
-      await tester.tap(find.text('다른 경기 접기'));
-      await tester.pumpAndSettle();
-      expect(find.text('한화'), findsNothing);
+      expect(find.textContaining('보기'), findsNothing);
     });
 
     testWidgets('the large button keeps its words before the game ends', (
@@ -254,7 +304,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('오늘 직관해요'), findsOneWidget);
-      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
       expect(find.text('나의 직관에 추가했어요'), findsOneWidget);
       expect(
         harness.container.read(attendanceRecordsProvider).contains('lg'),
@@ -290,7 +340,8 @@ void main() {
           myTeam: 'LG',
         );
 
-        expect(find.textContaining('경기 종료 · 경기 요약'), findsOneWidget);
+        expect(find.text('잠실 · 경기 종료'), findsOneWidget);
+        expect(find.text('경기 요약'), findsOneWidget);
         expect(find.textContaining('기준'), findsNothing);
         expect(find.text('이 경기 직관했어요'), findsOneWidget);
 
@@ -326,7 +377,8 @@ void main() {
         myTeam: 'LG',
       );
 
-      expect(find.textContaining('5회말 · 20:00 기준'), findsOneWidget);
+      expect(find.text('5회말'), findsOneWidget);
+      expect(find.text('20:00 기준'), findsOneWidget);
 
       await tester.tap(find.text('LG'));
       await tester.pumpAndSettle();
@@ -350,7 +402,8 @@ void main() {
         myTeam: 'LG',
       );
 
-      expect(find.textContaining('경기 예정 · 20:00 기준'), findsOneWidget);
+      expect(find.textContaining('경기 예정'), findsOneWidget);
+      expect(find.text('20:00 기준'), findsOneWidget);
     });
 
     testWidgets('the empty card shows the next game in its second line', (
@@ -363,19 +416,20 @@ void main() {
         scheduled: [_nextGame],
       );
 
-      expect(find.text('오늘은 MY팀 경기가 없어요'), findsOneWidget);
+      expect(find.text('오늘은 LG 경기가 없어요'), findsOneWidget);
       expect(find.text('다음 경기'), findsOneWidget);
-      expect(find.text('12.01 (화) 18:30 · 문학 · SSG전'), findsOneWidget);
-      expect(find.text('예정된 경기가 없는 날이에요'), findsNothing);
-      expect(find.text('다른 경기 1개 보기'), findsOneWidget);
+      expect(find.text('12.01 (화) 18:30 · 문학 SSG전'), findsOneWidget);
+      // MY팀 경기가 없는 날은 모든 경기가 "오늘 경기"로.
+      expect(find.text('오늘 경기'), findsOneWidget);
+      expect(find.text('한화'), findsOneWidget);
     });
 
-    testWidgets('without a next game the empty card keeps the old line', (
+    testWidgets('without a next game the empty card only has its title', (
       tester,
     ) async {
       await _pump(tester, today: const [], myTeam: 'LG');
 
-      expect(find.text('예정된 경기가 없는 날이에요'), findsOneWidget);
+      expect(find.text('오늘은 LG 경기가 없어요'), findsOneWidget);
       expect(find.text('다음 경기'), findsNothing);
     });
 
@@ -387,7 +441,8 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
 
-      expect(find.text('예정된 경기가 없는 날이에요'), findsOneWidget);
+      expect(find.text('오늘은 LG 경기가 없어요'), findsOneWidget);
+      expect(find.text('다음 경기'), findsNothing);
       expect(find.textContaining('불러오지 못'), findsNothing);
     });
 
@@ -404,10 +459,11 @@ void main() {
           scheduled: [_nextGame],
         );
 
-        expect(find.textContaining('경기 취소'), findsOneWidget);
+        expect(find.text('경기 취소'), findsOneWidget);
+        expect(find.text('경기가 열리지 않았어요'), findsOneWidget);
         expect(find.text('오늘 직관해요'), findsNothing);
-        expect(find.text('12.01 (화) 18:30 · 문학 · SSG전'), findsOneWidget);
-        expect(find.text('다른 경기 1개 보기'), findsOneWidget);
+        expect(find.text('12.01 (화) 18:30 · 문학 SSG전'), findsOneWidget);
+        expect(find.text('다른 경기'), findsOneWidget);
       },
     );
 
@@ -426,8 +482,12 @@ void main() {
       await harness.pump(
         tester,
         routes: _routes,
-        overrides: [usageTrackerProvider.overrideWithValue(_tracker)],
+        overrides: [
+          usageTrackerProvider.overrideWithValue(_tracker),
+          ..._dataOverrides,
+        ],
       );
+      await _settleData(tester);
       await harness.container
           .read(attendanceRecordsProvider.notifier)
           .check(

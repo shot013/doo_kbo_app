@@ -100,7 +100,7 @@ void main() {
     test('labels the starter entry and missing values', () {
       final starter = _pitcher(role: PitcherRole.starter);
 
-      expect(starter.entryLabel, '선발 등판');
+      expect(starter.entryLabel, '선발');
       expect(starter.highlightsEntry, isFalse);
       expect(starter.pitchCountLabel, '-');
       expect(starter.runsLabel, '-');
@@ -124,29 +124,25 @@ void main() {
   });
 
   group('LineScore', () {
-    test('picks the winner and leaves unplayed innings blank', () {
+    test('leaves unplayed innings blank', () {
       final lineScore = LineScore(
         inningCount: 9,
         away: _team('OB', [0, 1, 0, 0, 2, 0, 0, 0, 0], 3),
         home: _team('LG', [1, 0, 0, 0, 0, 3, 0, 1, null], 5),
       );
 
-      expect(lineScore.winnerTeamCode, 'LG');
-      expect(lineScore.isDraw, isFalse);
       expect(lineScore.home.inningCells(9).last, '');
       expect(lineScore.home.runsInInning(9), 0);
       expect(lineScore.home.runsInInning(6), 3);
     });
 
-    test('has no winner on a draw and pads extra innings', () {
+    test('pads extra innings', () {
       final lineScore = LineScore(
         inningCount: 11,
         away: _team('OB', [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1),
         home: _team('LG', [1, 0, 0, 0, 0, 0, 0, 0, 0], 1),
       );
 
-      expect(lineScore.winnerTeamCode, isNull);
-      expect(lineScore.isDraw, isTrue);
       expect(lineScore.inningHeaders.last, '11');
       expect(lineScore.home.inningCells(11).sublist(9), ['', '']);
     });
@@ -165,12 +161,11 @@ void main() {
           isTying: isTying,
         );
 
-    test('marks reversal and tying plays', () {
-      expect(play(isReversal: true).descriptionText, '정내야 3점 홈런 (역전)');
-      expect(play(isTying: true).descriptionText, '정내야 3점 홈런 (동점)');
-      expect(play().descriptionText, '정내야 3점 홈런');
-      expect(play().inningText, '6회말');
-      expect(play().scoreText, '4:3');
+    test('splits the inning and puts the away score first', () {
+      expect(play().inningNumberText, '6');
+      expect(play().halfText, '말');
+      expect(play().scoreText, '3:4');
+      expect(play().scoreLine, '점수 3:4');
     });
 
     test('tag is 역전, 동점 or null', () {
@@ -196,6 +191,7 @@ void main() {
       expect(summary(2, 1, 0).lineLabel, '2타수 1안타');
       expect(summary(0, 0, 1).lineLabel, '타수 없음 1타점');
       expect(summary(2, 0, 0).countLabel, '대타 1명');
+      expect(summary(2, 0, 0).teamCountLabel('LG'), 'LG · 대타 1명');
     });
   });
 
@@ -203,9 +199,10 @@ void main() {
     test('formats a hit with RBI', () {
       final pinch = _pinch();
 
-      expect(pinch.title, '대타 표중견');
-      expect(pinch.inningText, '8회말');
-      expect(pinch.matchupText, '노우익 대신 · vs 홍좌완');
+      expect(pinch.nameLine, '표중견 (노우익 대신)');
+      expect(pinch.inningNumberText, '8');
+      expect(pinch.halfText, '말');
+      expect(pinch.pitcherLine, 'vs 홍좌완');
       expect(pinch.resultLabel, '2루타 · 1타점');
       expect(pinch.isGoodResult, isTrue);
     });
@@ -222,7 +219,7 @@ void main() {
       expect(out.resultLabel, '삼진');
       expect(out.isGoodResult, isFalse);
       expect(neverBatted.resultLabel, isNull);
-      expect(neverBatted.matchupText, '노우익 대신');
+      expect(neverBatted.pitcherLine, '');
     });
   });
 

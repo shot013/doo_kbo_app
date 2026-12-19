@@ -38,26 +38,26 @@ void main() {
     final harness = AttendanceHarness(games: games);
     await harness.pump(tester, routes: _routes);
 
-    expect(find.text('2026-11-26 (목)'), findsOneWidget);
+    expect(find.text('11.26 (목)'), findsOneWidget);
     expect(find.text('다녀온 경기를 눌러 추가하세요. 다시 누르면 빠져요.'), findsOneWidget);
     expect(find.text('잠실 · 경기 종료'), findsOneWidget);
     expect(find.text('광주 · 경기 취소'), findsOneWidget);
     expect(find.text('추가할 수 없음'), findsOneWidget);
 
-    await tester.tap(find.text('LG 5:3 두산'));
+    await tester.tap(find.text('두산 3:5 LG'));
     await tester.pumpAndSettle();
 
     final list = harness.container.read(attendanceRecordsProvider);
     expect(list.records.single.gameId, '20261126OBLG0');
     expect(list.records.single.source, AttendanceRecordSource.addScreen);
-    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
 
     // 취소된 경기는 눌러도 추가되지 않는다.
-    await tester.tap(find.text('KIA vs 삼성'));
+    await tester.tap(find.text('삼성 vs KIA'));
     await tester.pumpAndSettle();
     expect(harness.container.read(attendanceRecordsProvider).count, 1);
 
-    await tester.tap(find.text('LG 5:3 두산'));
+    await tester.tap(find.text('두산 3:5 LG'));
     await tester.pumpAndSettle();
     expect(harness.container.read(attendanceRecordsProvider).isEmpty, isTrue);
     expect(harness.analytics.events, [
@@ -71,23 +71,26 @@ void main() {
     await harness.pump(tester, routes: _routes);
 
     // 최근 경기 결과가 없으면 오늘.
-    expect(find.text('2026-11-28 (토)'), findsOneWidget);
+    expect(find.text('11.28 (토)'), findsOneWidget);
     expect(find.text('이 날은 경기가 없어요'), findsOneWidget);
-    final next = tester.widget<IconButton>(
-      find.widgetWithIcon(IconButton, Icons.chevron_right),
+    final next = tester.widget<InkWell>(
+      find.descendant(
+        of: find.byTooltip('다음 날'),
+        matching: find.byType(InkWell),
+      ),
     );
-    expect(next.onPressed, isNull);
+    expect(next.onTap, isNull);
 
     await tester.tap(find.byTooltip('이전 날'));
     await tester.pumpAndSettle();
-    expect(find.text('2026-11-27 (금)'), findsOneWidget);
+    expect(find.text('11.27 (금)'), findsOneWidget);
   });
 
   testWidgets('picks a date from the calendar', (tester) async {
     final harness = AttendanceHarness();
     await harness.pump(tester, routes: _routes);
 
-    await tester.tap(find.text('2026-11-28 (토)'));
+    await tester.tap(find.text('11.28 (토)'));
     await tester.pumpAndSettle();
 
     expect(find.text('2026년 11월'), findsOneWidget);
@@ -102,6 +105,6 @@ void main() {
     await tester.tap(find.text('3'));
     await tester.pumpAndSettle();
 
-    expect(find.text('2026-10-03 (토)'), findsOneWidget);
+    expect(find.text('10.03 (토)'), findsOneWidget);
   });
 }

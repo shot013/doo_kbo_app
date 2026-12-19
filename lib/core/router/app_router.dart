@@ -167,7 +167,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 /// "오늘의 경기" 카드는 [Game]을 `extra`로 넘기므로 여기서 [GamePreviewMatchup]을
-/// 뽑아낸다. 아니면(딥링크 등) null을 반환해 헤더 없이 통계만 보여준다.
+/// 뽑아낸다. 아니면(딥링크 등) null을 반환해 위쪽 면을 비워 둔다.
 /// "최근 경기 결과" 카드는 프리뷰 대신 경기 요약을 연다 (KAN-5).
 GamePreviewMatchup? _gamePreviewMatchupFromExtra(Object? extra) {
   if (extra is Game) {
@@ -176,6 +176,8 @@ GamePreviewMatchup? _gamePreviewMatchupFromExtra(Object? extra) {
       homeTeamVisibleName: extra.homeTeamVisibleName,
       awayTeamCode: extra.awayTeamCode,
       awayTeamVisibleName: extra.awayTeamVisibleName,
+      headLabel: extra.previewHeadLabel,
+      startTime: extra.startTimeOrEmpty,
     );
   }
   return null;

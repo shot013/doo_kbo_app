@@ -107,7 +107,7 @@ void main() {
 
       final record = refreshed.records.single;
       expect(record.gameStatus, GameStatus.finished);
-      expect(record.matchupText, 'LG 5:3 두산');
+      expect(record.matchupText, '두산 3:5 LG');
       expect(record.updatedAt, t1);
       expect(record.needsRefresh, isFalse);
     });
@@ -153,13 +153,13 @@ void main() {
     test('shows the HOME last-attendance line', () {
       expect(
         record(attendanceGame('g1')).lastAttendanceText,
-        '마지막 직관 11.26 (목) 잠실 · LG 5:3 두산',
+        '마지막 11.26 (목) 잠실 · 두산 3:5 LG',
       );
       expect(
         record(
           attendanceGame('g1', stadium: null, status: GameStatus.scheduled),
         ).lastAttendanceText,
-        '마지막 직관 11.26 (목) · LG vs 두산',
+        '마지막 11.26 (목) · 두산 vs LG',
       );
     });
 
@@ -186,7 +186,7 @@ void main() {
     });
 
     test('falls back to the team code for an unknown team', () {
-      expect(record(attendanceGame('g1', away: 'XX')).matchupText, 'LG 5:3 XX');
+      expect(record(attendanceGame('g1', away: 'XX')).matchupText, 'XX 3:5 LG');
     });
   });
 
@@ -214,7 +214,7 @@ void main() {
         awayScore: null,
         status: GameStatus.cancelled,
       );
-      expect(game.matchupText, 'LG vs 두산');
+      expect(game.matchupText, '두산 vs LG');
       expect(
         AttendanceRecord.create(
           id: 'id',

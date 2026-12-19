@@ -62,19 +62,51 @@ class GameResult extends Equatable {
     return pitchers.where((pitcher) => pitcher.teamCode == teamCode).toList();
   }
 
-  /// 경기 요약 점수 카드에 쓰는 팀별 승·패 투수. 예: `승 김직관`. 없으면 null.
-  String? winLossPitcherLabel(String teamCode) {
-    for (final pitcher in getPitchersByTeam(teamCode)) {
-      switch (pitcher.decision) {
-        case PitcherDecisionType.win:
-          return '승 ${pitcher.playerName}';
-        case PitcherDecisionType.loss:
-          return '패 ${pitcher.playerName}';
-        case PitcherDecisionType.save || PitcherDecisionType.hold:
-          continue;
+  /// 홈 어제 결과 줄의 결정 투수. 예: `승 임찬규 · 패 곽빈 · 세 유영찬`.
+  /// 홀드는 적지 않는다. 없으면 빈 문자열.
+  String get decisionsLabel {
+    String? find(PitcherDecisionType type, String prefix) {
+      for (final pitcher in pitchers) {
+        if (pitcher.decision == type) return '$prefix ${pitcher.playerName}';
       }
+      return null;
     }
-    return null;
+
+    return [
+      find(PitcherDecisionType.win, '승'),
+      find(PitcherDecisionType.loss, '패'),
+      find(PitcherDecisionType.save, '세'),
+    ].nonNulls.join(' · ');
+  }
+
+  /// 홈 어제 결과 줄의 점수. 예: `두산 3 : 5 LG` (원정 먼저).
+  String get scoreLineLabel =>
+      '$awayTeamVisibleName $awayScore : $homeScore $homeTeamVisibleName';
+
+  /// 경기 요약 위쪽 면의 점수 아래 줄 (KAN-179 예상도 full/04). 예:
+  /// `잠실 · 경기 종료 · 승 임찬규 · 패 곽빈 · 세 유영찬 · 홀 김진성`. 구장이
+  /// 없으면 `경기 종료`부터, 홀드는 투수마다 적는다.
+  String get summaryMetaLabel {
+    final stadium = this.stadium;
+    final holds = [
+      for (final pitcher in pitchers)
+        if (pitcher.decision == PitcherDecisionType.hold)
+          '홀 ${pitcher.playerName}',
+    ];
+    final decisions = decisionsLabel;
+    return [
+      if (stadium != null && stadium.isNotEmpty) stadium,
+      '경기 종료',
+      if (decisions.isNotEmpty) decisions,
+      ...holds,
+    ].join(' · ');
+  }
+
+  /// 진 팀인지. 비기면 둘 다 아니다. 경기 요약에서 진 쪽 팀 이름을 가늘게
+  /// 쓴다 (KAN-179 리뷰 1차 반영 규칙, 점수는 두 팀 같은 굵기).
+  bool isLoser(String teamCode) {
+    final winner = winnerTeamCode;
+    return winner != null && winner != teamCode;
   }
 
   /// 표시명. [teamCode]가 두 팀 중 어느 쪽도 아니면 코드를 그대로 쓴다.

@@ -356,18 +356,18 @@ void main() {
     await pump(tester);
 
     expect(find.text('11.28 (토)'), findsOneWidget);
-    expect(find.text('2026 시즌 결산'), findsOneWidget);
     expect(find.text('2026 한국시리즈 우승'), findsOneWidget);
     expect(find.text('LG 트윈스'), findsOneWidget);
-    expect(find.text('한화'), findsOneWidget);
-    expect(find.text('두산'), findsNothing);
+    expect(find.text('응원하는 팀을 골라 주세요'), findsOneWidget);
+    expect(find.text('2026 최종 순위'), findsOneWidget);
+    expect(find.text('74승 67패 3무'), findsNothing);
     expect(find.text('올해 다녀온 경기가 있나요?'), findsOneWidget);
     expect(find.text('2026 시즌 1위'), findsOneWidget);
     expect(find.text('.342'), findsOneWidget);
-    expect(find.text('김타율 · 삼성'), findsWidgets);
+    expect(find.text('김타율'), findsWidgets);
     expect(records.requestedLimits, [100]);
 
-    await tester.tap(find.text('지난 직관 기록하기'));
+    await tester.tap(find.text('기록하기'));
     await tester.pumpAndSettle();
     expect(find.text('add screen'), findsOneWidget);
     expect(tracker.actions, ['home_card_tap:attendance_add']);
@@ -391,15 +391,16 @@ void main() {
       },
     );
 
-    expect(find.text('MY팀 2026 결산'), findsOneWidget);
-    expect(find.text('4위 · 게임차 11.0'), findsOneWidget);
+    expect(find.text('두산 베어스 2026 시즌'), findsOneWidget);
+    expect(find.text('4위'), findsOneWidget);
     expect(find.text('74승 67패 3무'), findsOneWidget);
-    expect(find.text('승률 .525'), findsOneWidget);
+    expect(find.textContaining('승률 .525 · 팀 타율'), findsOneWidget);
     expect(find.text('나의 직관 2026'), findsOneWidget);
-    expect(find.text('1경기'), findsOneWidget);
-    expect(find.text('0승 1패'), findsOneWidget);
+    expect(find.text('1경기 · 0승 1패 · 승률 .000'), findsOneWidget);
+    expect(find.textContaining('마지막 09.27 (일)'), findsOneWidget);
+    expect(find.text('응원하는 팀을 골라 주세요'), findsNothing);
 
-    await tester.tap(find.text('두산 베어스'));
+    await tester.tap(find.text('4위'));
     await tester.pumpAndSettle();
     expect(find.text('team:OB'), findsOneWidget);
     expect(tracker.actions, ['home_card_tap:team_review']);
@@ -416,7 +417,7 @@ void main() {
   testWidgets('leaders card opens the records tab', (tester) async {
     await pump(tester);
 
-    await tester.tap(find.text('기록 전체 보기'));
+    await tester.tap(find.text('기록 전체'));
     await tester.pumpAndSettle();
     expect(find.text('records tab'), findsOneWidget);
     expect(tracker.actions, ['home_card_tap:season_leaders']);
@@ -453,19 +454,18 @@ void main() {
       movements: sampleMovements(),
     );
 
-    expect(find.text('2027 개막까지 '), findsOneWidget);
-    expect(find.text('D-119'), findsOneWidget);
-    expect(find.text('3.27 (토) 두산 vs LG'), findsOneWidget);
+    expect(find.text('2027 개막까지 D-119', findRichText: true), findsOneWidget);
     expect(find.text('전력 보강 현황'), findsOneWidget);
-    expect(find.text('영입 2'), findsOneWidget);
-    expect(find.text('잔류 1'), findsOneWidget);
-    expect(find.text('이탈 2'), findsOneWidget);
+    expect(
+      find.textContaining('영입 2 · 잔류 1 · 이탈 2', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.text('KT에서 이적'), findsOneWidget);
     expect(find.text('소속선수 추가 등록'), findsOneWidget);
     expect(find.text('치료·재활명단'), findsOneWidget);
     expect(find.text('1명 · 양자격'), findsOneWidget);
 
-    await tester.tap(find.text('전체 구단 현황 보기'));
+    await tester.tap(find.text('전체 구단'));
     await tester.pumpAndSettle();
     expect(find.text('movements:OB'), findsOneWidget);
     expect(tracker.actions, ['home_card_tap:stove_league']);
@@ -476,7 +476,11 @@ void main() {
   ) async {
     await pump(tester, movements: sampleMovements());
 
-    expect(find.text('최근 소식'), findsOneWidget);
+    expect(find.text('전체 구단'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'영입 \d'), findRichText: true),
+      findsNothing,
+    );
     expect(find.text('KT → 두산'), findsOneWidget);
     expect(find.text('두산 소속선수 추가 등록'), findsOneWidget);
     expect(find.text('NC로 이적'), findsNothing);
@@ -524,10 +528,9 @@ void main() {
         now: DateTime(2026, 12, 31, 12),
       );
 
-      expect(find.text('2027 개막까지 '), findsOneWidget);
-      expect(find.text('D-79'), findsOneWidget);
-      expect(find.text('전체 구단 현황 보기'), findsOneWidget);
-      expect(find.text('MY팀 개막 일정'), findsNothing);
+      expect(find.text('2027 개막까지 D-79', findRichText: true), findsOneWidget);
+      expect(find.text('전체 구단'), findsOneWidget);
+      expect(find.text('LG 개막 일정'), findsNothing);
       expect(find.text('FA·트레이드·방출 소식'), findsNothing);
     });
 
@@ -543,14 +546,13 @@ void main() {
       );
 
       expect(games.teamRequests, ['LG:2027:5']);
-      expect(find.text('01.01 (금)'), findsOneWidget);
-      expect(find.text('2027 시즌 개막까지'), findsOneWidget);
+      expect(find.text('01.01 (금) · 2027 시즌 개막까지'), findsOneWidget);
       expect(find.text('D-78'), findsOneWidget);
-      expect(find.text('03.20 (토)'), findsNWidgets(2));
-      expect(find.text('LG vs 두산 · 잠실'), findsOneWidget);
-      expect(find.text('2027 개막까지 '), findsNothing);
+      expect(find.text('03.20 (토) 14:00'), findsOneWidget);
+      expect(find.text('개막전 · 잠실 두산전'), findsOneWidget);
+      expect(find.text('03.20 (토)'), findsOneWidget);
 
-      expect(find.text('MY팀 개막 일정'), findsOneWidget);
+      expect(find.text('LG 개막 일정'), findsOneWidget);
       expect(find.text('첫 5경기'), findsOneWidget);
       expect(find.text('두산전'), findsNWidgets(2));
       expect(find.text('KT전'), findsNWidgets(3));
@@ -560,12 +562,13 @@ void main() {
       expect(find.text('18:30'), findsNWidgets(3));
       expect(find.text('개막전'), findsOneWidget);
 
-      // 전력 보강 현황 카드 대신 맨 아래 한 줄.
-      expect(find.text('전체 구단 현황 보기'), findsNothing);
-      expect(find.text('영입 2'), findsNothing);
+      // 전력 보강 현황 묶음 대신 맨 아래 한 줄.
+      expect(find.text('전체 구단'), findsNothing);
+      expect(find.textContaining('영입 2', findRichText: true), findsNothing);
       expect(find.text('전력 보강 현황'), findsOneWidget);
       expect(find.text('FA·트레이드·방출 소식'), findsOneWidget);
-      expect(find.text('MY팀 2026 결산'), findsOneWidget);
+      expect(find.text('LG 2026 결산'), findsOneWidget);
+      expect(find.text('1위 · 0승 0패 0무'), findsNothing);
       expect(find.text('나의 직관 2026'), findsOneWidget);
       expect(find.text('2026 시즌 1위'), findsOneWidget);
 
@@ -586,7 +589,7 @@ void main() {
       );
 
       expect(find.text('SSG'), findsNothing);
-      await tester.tap(find.text('개막전 다른 경기 4개 보기'));
+      await tester.tap(find.text('개막전 다른 경기 4개'));
       await tester.pumpAndSettle();
 
       expect(find.text('03.20 (토) 개막전 다른 경기'), findsOneWidget);
@@ -617,7 +620,8 @@ void main() {
       expect(find.text('잠실'), findsOneWidget);
       expect(find.text('14:00'), findsNWidgets(5));
       expect(find.textContaining('개막전 다른 경기'), findsNothing);
-      expect(find.text('MY팀 고르고 우리 팀 결산 보기'), findsOneWidget);
+      expect(find.text('응원하는 팀을 골라 주세요'), findsOneWidget);
+      expect(find.text('2026 최종 순위'), findsOneWidget);
       expect(find.text('FA·트레이드·방출 소식'), findsOneWidget);
     });
 
@@ -631,7 +635,7 @@ void main() {
         now: _newYear,
       );
 
-      expect(find.text('MY팀 개막 일정'), findsNothing);
+      expect(find.text('LG 개막 일정'), findsNothing);
       expect(find.text('2027 개막전'), findsOneWidget);
     });
 
@@ -664,7 +668,7 @@ void main() {
       );
 
       expect(find.text('D-78'), findsOneWidget);
-      expect(find.text('MY팀 개막 일정'), findsOneWidget);
+      expect(find.text('LG 개막 일정'), findsOneWidget);
       expect(find.text('두산전'), findsNothing);
 
       pending.complete();
@@ -687,10 +691,10 @@ void main() {
         now: _newYear,
       );
 
-      expect(find.text('MY팀 2026 결산'), findsOneWidget);
+      expect(find.text('나의 직관 2026'), findsOneWidget);
       expect(find.textContaining('개막까지'), findsNothing);
       expect(find.text('전력 보강 현황'), findsNothing);
-      expect(find.text('전체 구단 현황 보기'), findsNothing);
+      expect(find.text('전체 구단'), findsNothing);
 
       pending.complete();
       await tester.pumpAndSettle();
@@ -733,7 +737,7 @@ void main() {
         now: _newYear,
       );
 
-      expect(find.text('MY팀 개막 일정'), findsOneWidget);
+      expect(find.text('LG 개막 일정'), findsOneWidget);
       expect(find.textContaining('개막전 다른 경기'), findsNothing);
     });
 
@@ -745,7 +749,7 @@ void main() {
         now: DateTime(2027, 3, 20, 9),
       );
 
-      expect(find.text('2027 시즌 개막'), findsOneWidget);
+      expect(find.text('03.20 (토) · 2027 시즌 개막'), findsOneWidget);
       expect(find.text('D-DAY'), findsOneWidget);
     });
 
@@ -761,7 +765,7 @@ void main() {
       );
 
       expect(find.textContaining('개막까지'), findsNothing);
-      expect(find.text('전체 구단 현황 보기'), findsOneWidget);
+      expect(find.text('전체 구단'), findsOneWidget);
       expect(find.text('FA·트레이드·방출 소식'), findsNothing);
     });
 
@@ -775,7 +779,7 @@ void main() {
       );
 
       expect(find.textContaining('개막'), findsNothing);
-      expect(find.text('전체 구단 현황 보기'), findsOneWidget);
+      expect(find.text('전체 구단'), findsOneWidget);
     });
   });
 }

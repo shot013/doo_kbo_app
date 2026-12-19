@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/hero_colors.dart';
 import '../../../../core/utils/date_label.dart';
 
 /// 경기 추가의 달력. [today] 뒤의 날짜는 고를 수 없다. 고른 날짜
@@ -95,7 +96,7 @@ class _AttendanceCalendarDialogState extends State<AttendanceCalendarDialog> {
                     Icons.chevron_right,
                     color: _canGoNext
                         ? AppColors.textPrimary
-                        : AppColors.border,
+                        : AppColors.textFaint,
                   ),
                 ),
               ],
@@ -156,6 +157,7 @@ class _DayCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = date.compareTo(today) <= 0;
     final isSelected = date == selected;
+    final hero = HeroColors.of(context);
     return InkResponse(
       onTap: enabled ? () => Navigator.of(context).pop(date) : null,
       child: Container(
@@ -163,19 +165,19 @@ class _DayCell extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: isSelected ? AppColors.accent : null,
+          color: isSelected ? hero.hero : null,
           border: date == today && !isSelected
-              ? Border.all(color: AppColors.accent)
+              ? Border.all(color: hero.hero)
               : null,
         ),
         child: Text(
           '$day',
           style: TextStyle(
             color: isSelected
-                ? AppColors.onAccent
+                ? hero.onHero
                 : enabled
                 ? AppColors.textPrimary
-                : AppColors.border,
+                : AppColors.textFaint,
             fontSize: 14,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
           ),

@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/utils/team_name.dart';
+
 class BatterRecord extends Equatable {
   const BatterRecord({
     required this.rank,
@@ -22,6 +24,9 @@ class BatterRecord extends Equatable {
   final int games;
   final int homeRuns;
   final int rbi;
+
+  /// 기록 표 이름 아래 짧은 팀명. 예: `LG 트윈스` → `LG`.
+  String get teamVisibleName => shortTeamName(teamName);
 
   @override
   List<Object?> get props => [

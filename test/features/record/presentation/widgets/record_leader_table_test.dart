@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jikgwan/features/player/presentation/screens/player_detail_screen.dart';
+import 'package:jikgwan/features/record/domain/entities/batter_record.dart';
 import 'package:jikgwan/features/record/domain/entities/pitcher_record.dart';
+import 'package:jikgwan/features/record/presentation/widgets/batter_record_table.dart';
 import 'package:jikgwan/features/record/presentation/widgets/pitcher_record_table.dart';
 import 'package:jikgwan/features/record/presentation/widgets/record_leader_table.dart';
 
@@ -30,8 +32,8 @@ Widget _app(Widget table, {double width = 360, double textScale = 1}) {
       child: Scaffold(
         body: Center(
           child: SizedBox(
-            // 화면 좌우 여백 20 + 카드 안쪽 여백 8.
-            width: width - 56,
+            // 기록 탭과 같은 화면 좌우 여백 16 (카드 가로 여백 0).
+            width: width - 32,
             child: SingleChildScrollView(child: table),
           ),
         ),
@@ -46,7 +48,7 @@ void main() {
       _app(PitcherRecordTable(records: [_pitcher(1, 1), _pitcher(6, null)])),
     );
 
-    expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
     expect(find.byType(InkWell), findsNWidgets(2));
   });
 
@@ -111,19 +113,22 @@ void main() {
 
     expect(
       find.bySemanticsLabel(
-        '6위, 로드리게스, kt wiz, 평균자책 3.11, 13승 10패, 세이브 0, 상세 기록 준비 중',
+        '6위, 로드리게스, KT, 평균자책 3.11, 13승 10패, 세이브 0, 상세 기록 준비 중',
       ),
       findsOneWidget,
     );
     handle.dispose();
   });
 
-  testWidgets('360dp와 가장 큰 글자에서도 넘치지 않는다', (tester) async {
-    tester.view.physicalSize = const Size(360, 800);
+  testWidgets('320dp·360dp와 가장 큰 글자에서도 넘치지 않는다', (tester) async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    for (final scale in [1.0, 1.3, 2.0]) {
+    for (final (width, scale) in [
+      for (final w in [320.0, 360.0])
+        for (final s in [1.0, 1.3, 2.0]) (w, s),
+    ]) {
+      tester.view.physicalSize = Size(width, 800);
       await tester.pumpWidget(
         _app(
           PitcherRecordTable(
@@ -143,60 +148,39 @@ void main() {
               _pitcher(20, null, name: '로드리게스'),
             ],
           ),
+          width: width,
           textScale: scale,
         ),
       );
-      expect(tester.takeException(), isNull, reason: 'textScale $scale');
-    }
-  });
+      expect(tester.takeException(), isNull, reason: '$width dp, $scale');
 
-  group('recordFitScale', () {
-    const style = TextStyle(fontSize: 14);
-
-    test('모두 들어가면 1을 돌려준다', () {
+      await tester.pumpWidget(
+        _app(
+          const BatterRecordTable(
+            records: [
+              BatterRecord(
+                rank: 10,
+                playerId: 1,
+                playerName: '레이예스레이예스',
+                teamCode: 'LT',
+                teamName: '롯데 자이언츠',
+                avg: '0.345',
+                games: 144,
+                homeRuns: 50,
+                rbi: 158,
+              ),
+            ],
+          ),
+          width: width,
+          textScale: scale,
+        ),
+      );
       expect(
-        recordFitScale(
-          columns: [
-            ['1'],
-            ['3.11'],
-          ],
-          widths: [28, 200],
-          style: style,
-          textScaler: TextScaler.noScaling,
-        ),
-        1,
+        tester.takeException(),
+        isNull,
+        reason: 'batter $width dp, $scale',
       );
-    });
-
-    test('가장 빽빽한 칸에 맞춰 표 전체 배율을 줄인다', () {
-      final scale = recordFitScale(
-        columns: [
-          ['1'],
-          ['13승 10패'],
-          ['0'],
-        ],
-        widths: [28, 30, 100],
-        style: style,
-        textScaler: TextScaler.noScaling,
-      );
-      expect(scale, lessThan(1));
-      final painter = TextPainter(
-        text: TextSpan(
-          text: '13승 10패',
-          style: style.copyWith(fontSize: 14 * scale),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      expect(painter.width, lessThanOrEqualTo(30));
-      painter.dispose();
-    });
-  });
-
-  test('recordColumnWidths는 순위 28·화살표 18을 빼고 flex로 나눈다', () {
-    // 304 - 4 - 28 - 18 = 254, 20+10+13+8 = 51.
-    final widths = recordColumnWidths(tableWidth: 304, flexes: [10, 13, 8]);
-    expect(widths.first, 28);
-    expect(widths[2], closeTo(254 / 51 * 13, 0.001));
+    }
   });
 }
 

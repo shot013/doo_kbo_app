@@ -20,8 +20,13 @@ enum AttendanceBadge {
 
   final String label;
 
-  /// 원형 배지(승·패·무)인지, 글자 배지인지.
-  bool get isResult => this == win || this == loss || this == draw;
+  /// 승패 칸 결과 코드(`W`/`L`/`D`, 최근 경기 칸과 같은 모양). 결과가 아니면 null.
+  String? get resultCode => switch (this) {
+    win => 'W',
+    loss => 'L',
+    draw => 'D',
+    _ => null,
+  };
 }
 
 /// 기록을 처음 만든 화면 (정책서 6.3 `source`).
@@ -92,21 +97,16 @@ class AttendanceGame extends Equatable {
   bool get _hasScore =>
       status == GameStatus.finished && homeScore != null && awayScore != null;
 
-  /// 예: `LG 5:3 두산`. 끝나지 않았거나 취소된 경기는 `LG vs 두산`.
+  /// 원정·홈 순서 (KAN-179 예상도 myAttendance). 예: `두산 3:5 LG`.
+  /// 끝나지 않았거나 취소된 경기는 `두산 vs LG`.
   String get matchupText {
-    final score = _hasScore ? '$homeScore:$awayScore' : 'vs';
-    return '$homeTeamVisibleName $score $awayTeamVisibleName';
+    final score = _hasScore ? '$awayScore:$homeScore' : 'vs';
+    return '$awayTeamVisibleName $score $homeTeamVisibleName';
   }
 
   /// 경기 추가 카드 윗줄. 예: `잠실 · 경기 종료`
   String get placeAndStatusText {
-    final label = switch (status) {
-      GameStatus.scheduled => '경기 예정',
-      GameStatus.inProgress => '경기 중',
-      GameStatus.finished => '경기 종료',
-      GameStatus.cancelled => '경기 취소',
-      GameStatus.postponed => '경기 연기',
-    };
+    final label = status.label;
     return stadium == null ? label : '$stadium · $label';
   }
 
@@ -231,10 +231,16 @@ class AttendanceRecord extends Equatable {
   /// 예: `목`
   String get weekdayText => koreanWeekday(gameDate);
 
-  /// HOME 카드 둘째 줄. 예: `마지막 직관 11.26 (목) 잠실 · LG 5:3 두산`
+  /// 홈 나의 직관 둘째 줄. 예: `마지막 11.26 (목) 잠실 · LG 5:3 두산` (KAN-179).
   String get lastAttendanceText {
     final place = stadium == null ? '' : ' $stadium';
-    return '마지막 직관 $monthDayText ($weekdayText)$place · $matchupText';
+    return '마지막 $monthDayText ($weekdayText)$place · $matchupText';
+  }
+
+  /// 비시즌 홈 나의 직관 둘째 줄의 끝. 예: `마지막 10.31 (토) 잠실` (KAN-179).
+  String get lastVisitText {
+    final place = stadium == null ? '' : ' $stadium';
+    return '마지막 $monthDayText ($weekdayText)$place';
   }
 
   /// 배지. 끝나지 않았거나 취소·연기된 경기는 상태를, 끝난 경기는 MY팀 경기일

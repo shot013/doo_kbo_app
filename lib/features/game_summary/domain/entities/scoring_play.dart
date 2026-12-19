@@ -30,24 +30,24 @@ class ScoringPlay extends Equatable {
   /// 득점으로 동점이 됐는지.
   final bool isTying;
 
-  /// 예: `6회말`
-  String get inningText => inningLabel(inning, half);
-
-  /// 예: `정내야 3점 홈런 (역전)`
-  String get descriptionText {
-    final tag = this.tag;
-    return tag == null ? description : '$description ($tag)';
-  }
-
-  /// 설명 뒤 괄호에 붙는 표시. `역전`, `동점`, 없으면 null.
+  /// 점수 앞 강조 글자. `역전`, `동점`, 없으면 null.
   String? get tag => isReversal
       ? '역전'
       : isTying
       ? '동점'
       : null;
 
-  /// 그 뒤 점수, 홈:원정 순서. 예: `4:3`
-  String get scoreText => '$homeScore:$awayScore';
+  /// 이닝 칸 윗줄 숫자. 예: `6`
+  String get inningNumberText => '$inning';
+
+  /// 이닝 칸 아랫줄 초·말. 모르면 빈 문자열.
+  String get halfText => half?.label ?? '';
+
+  /// 그 뒤 점수, 원정:홈 순서 (KAN-179 예상도 full/04). 예: `3:4`
+  String get scoreText => '$awayScore:$homeScore';
+
+  /// 설명 아래 줄. 예: `점수 3:4`
+  String get scoreLine => '점수 $scoreText';
 
   @override
   List<Object?> get props => [

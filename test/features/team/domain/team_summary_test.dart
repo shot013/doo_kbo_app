@@ -15,8 +15,16 @@ void main() {
     expect(team.rankText, '4위 · 게임차 11.0');
     expect(_team('LG', 1).rankText, '1위');
     expect(team.recordText, '64승 41패 3무');
+    expect(team.winLossText, '64승 41패');
     expect(team.winRateText, '.610');
     expect(team.battingAverageText, '.279');
+    expect(team.rankLabel, '4위');
+    expect(team.reviewTitle, '4위 · 64승 41패 3무');
+    expect(
+      team.reviewShortStatsLine,
+      startsWith('승률 .610 · 팀 타율 .279 · 평균자책 '),
+    );
+    expect(team.reviewStatsLine, contains(' · 득점 '));
   });
 
   test('topTeamsByRank sorts by rank', () {

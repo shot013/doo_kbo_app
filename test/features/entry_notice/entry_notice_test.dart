@@ -81,4 +81,10 @@ void main() {
     expect(_notice().opensStore, isFalse);
     expect(_notice(type: EntryNoticeType.etc).opensStore, isFalse);
   });
+
+  test('confirmLabel is 업데이트 only for force update', () {
+    expect(_notice(type: EntryNoticeType.forceUpdate).confirmLabel, '업데이트');
+    expect(_notice().confirmLabel, '확인');
+    expect(_notice(type: EntryNoticeType.etc).confirmLabel, '확인');
+  });
 }

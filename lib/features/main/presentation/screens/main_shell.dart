@@ -14,7 +14,7 @@ import '../../../record/presentation/providers/record_providers.dart';
 import '../../../standing/presentation/providers/standing_providers.dart';
 import '../../../usage_metrics/presentation/providers/usage_metrics_providers.dart';
 
-/// HOME/나의 직관/순위/기록/선수 5개 탭을 감싸는 셸. go_router의
+/// 홈/나의 직관/순위/기록/선수 5개 탭을 감싸는 셸. go_router의
 /// `StatefulShellRoute.indexedStack`가 각 탭을 독립적인 네비게이션 스택으로
 /// 관리해주므로, 탭을 넘나들어도(딥링크 포함) 이 셸(BottomNav 포함) 깊이는
 /// 유지된다.
@@ -85,19 +85,15 @@ class _MainShellState extends ConsumerState<MainShell>
 
   @override
   Widget build(BuildContext context) {
+    // 앱바는 위쪽 면(MY팀 색)의 맨 위 줄이고, 각 탭이 그 아래로 위쪽 면을
+    // 이어 그린다(KAN-179). 탭 바는 화면 아래에 붙는다.
     return Scaffold(
       appBar: const HomeAppBar(),
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-          child: widget.navigationShell,
-        ),
-      ),
-      floatingActionButton: AppBottomNav(
+      body: widget.navigationShell,
+      bottomNavigationBar: AppBottomNav(
         navigationShell: widget.navigationShell,
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
     );
   }
 }

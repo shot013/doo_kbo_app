@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/hero_colors.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/state_views.dart';
 import '../../domain/entities/ask_outcome.dart';
 import 'ask_evidence_table.dart';
 
-const _cardDecoration = BoxDecoration(
-  color: AppColors.surface,
-  borderRadius: BorderRadius.all(Radius.circular(16)),
-  border: Border.fromBorderSide(BorderSide(color: AppColors.line)),
-);
+final _cardDecoration = AppCard.decoration;
 
 /// 보낸 질문. 말풍선을 쓰지 않는다(대화가 이어진다고 읽히지 않게).
 class AskQuestionHeader extends StatelessWidget {
@@ -25,6 +25,7 @@ class AskQuestionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final onEdit = this.onEdit;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -36,13 +37,13 @@ class AskQuestionHeader extends StatelessWidget {
                 '질문',
                 style: TextStyle(color: AppColors.textMuted, fontSize: 12),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 question,
                 style: const TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
                   height: 1.4,
                 ),
               ),
@@ -52,25 +53,27 @@ class AskQuestionHeader extends StatelessWidget {
         if (onEdit != null) ...[
           const SizedBox(width: 12),
           Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.only(top: 14),
             child: Semantics(
               container: true,
               button: true,
               label: '질문 고쳐 쓰기',
               excludeSemantics: true,
               child: Material(
-                color: AppColors.surfaceHigh,
-                shape: const CircleBorder(),
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.chip),
                 child: InkWell(
-                  customBorder: const CircleBorder(),
+                  borderRadius: BorderRadius.circular(AppRadius.chip),
                   onTap: onEdit,
-                  child: const SizedBox(
-                    width: 36,
-                    height: 36,
-                    child: Icon(
-                      Icons.edit_outlined,
-                      size: 16,
-                      color: AppColors.textMuted,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Text(
+                      '질문 고쳐 쓰기',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -102,37 +105,38 @@ class AskWaitingCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: _cardDecoration,
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.4,
+            const Text(
+              title,
+              style: TextStyle(
                 color: AppColors.textPrimary,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(width: 14),
-            Expanded(
+            const SizedBox(height: 2),
+            Text(
+              isLong ? longWait : shortWait,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            ),
+            const SizedBox(height: 16),
+            const ExcludeSemantics(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    title,
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  FractionallySizedBox(
+                    widthFactor: 0.9,
+                    child: SkeletonBox(height: 10),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    isLong ? longWait : shortWait,
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12,
-                    ),
+                  SizedBox(height: 8),
+                  FractionallySizedBox(
+                    widthFactor: 0.6,
+                    child: SkeletonBox(height: 10),
                   ),
+                  SizedBox(height: 14),
+                  SkeletonBox(height: 72, radius: 12),
                 ],
               ),
             ),
@@ -143,7 +147,8 @@ class AskWaitingCard extends StatelessWidget {
   }
 }
 
-/// 답 카드 (S5): AI 답변 머리, 답 문장, 근거 표, 평가.
+/// 답 카드 (S5): 답 문장, 근거 표, 평가. AI 고지는 같은 화면 위쪽 면의
+/// [AskAiNotice]가 맡는다(KAN-179 예상도 ask-answer에 답마다 붙는 머리 없음).
 class AskAnswerCard extends StatelessWidget {
   const AskAnswerCard({
     required this.answer,
@@ -170,21 +175,6 @@ class AskAnswerCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
-            children: [
-              Icon(Icons.auto_awesome, size: 16, color: AppColors.accent),
-              SizedBox(width: 6),
-              Text(
-                'AI 답변',
-                style: TextStyle(
-                  color: AppColors.accent,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
           Semantics(
             container: true,
             liveRegion: true,
@@ -193,22 +183,22 @@ class AskAnswerCard extends StatelessWidget {
               style: const TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 16,
-                fontWeight: FontWeight.w600,
-                height: 1.55,
+                fontWeight: FontWeight.w700,
+                height: 1.5,
               ),
             ),
           ),
           if (!answer.table.isEmpty) ...[
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             Row(
               children: [
                 const Expanded(
                   child: Text(
                     '근거 기록',
                     style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      color: AppColors.textMuted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -245,20 +235,9 @@ class _BasisBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppColors.mutedSoft,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: AppColors.textMutedOnTint,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
+    return Text(
+      text,
+      style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
     );
   }
 }
@@ -301,12 +280,9 @@ class AskRatingButtons extends StatelessWidget {
             Expanded(
               child: _RatingButton(
                 label: '도움 됐어요',
-                icon: Icons.thumb_up_outlined,
-                selectedIcon: Icons.thumb_up,
+                primary: true,
                 selected: rating == AskRating.good,
                 dimmed: rated && rating != AskRating.good,
-                selectedBackground: AppColors.accentSoft,
-                selectedForeground: AppColors.accent,
                 onTap: rated ? null : () => onRate(AskRating.good),
               ),
             ),
@@ -314,12 +290,9 @@ class AskRatingButtons extends StatelessWidget {
             Expanded(
               child: _RatingButton(
                 label: '이상해요',
-                icon: Icons.thumb_down_outlined,
-                selectedIcon: Icons.thumb_down,
+                primary: false,
                 selected: rating == AskRating.bad,
                 dimmed: rated && rating != AskRating.bad,
-                selectedBackground: AppColors.surfaceHigh,
-                selectedForeground: AppColors.textPrimary,
                 onTap: rated ? null : () => onRate(AskRating.bad),
               ),
             ),
@@ -331,7 +304,7 @@ class AskRatingButtons extends StatelessWidget {
             child: TextButton(
               onPressed: onOpenRecords,
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.textPrimary,
+                foregroundColor: HeroColors.of(context).accent,
                 minimumSize: const Size(0, 44),
               ),
               child: const Row(
@@ -353,30 +326,28 @@ class AskRatingButtons extends StatelessWidget {
   }
 }
 
+/// 평가 버튼 (높이 42, 알약). 도움 됐어요는 옅은 팀 색 바탕, 이상해요는 흰
+/// 바탕에 테두리. 고른 쪽은 굵은 테두리, 고르지 않은 쪽은 흐리게.
 class _RatingButton extends StatelessWidget {
   const _RatingButton({
     required this.label,
-    required this.icon,
-    required this.selectedIcon,
+    required this.primary,
     required this.selected,
     required this.dimmed,
-    required this.selectedBackground,
-    required this.selectedForeground,
     required this.onTap,
   });
 
   final String label;
-  final IconData icon;
-  final IconData selectedIcon;
+  final bool primary;
   final bool selected;
   final bool dimmed;
-  final Color selectedBackground;
-  final Color selectedForeground;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final foreground = selected ? selectedForeground : AppColors.textPrimary;
+    final hero = HeroColors.of(context);
+    final foreground = primary ? hero.onSoft : AppColors.textPrimary;
+    final radius = BorderRadius.circular(21);
     return Semantics(
       container: true,
       button: true,
@@ -387,41 +358,31 @@ class _RatingButton extends StatelessWidget {
       child: Opacity(
         opacity: dimmed ? 0.45 : 1,
         child: Material(
-          color: selected ? selectedBackground : Colors.transparent,
+          color: primary ? hero.soft : AppColors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-              color: selected ? selectedForeground : AppColors.border,
-              width: 1.5,
-            ),
+            borderRadius: radius,
+            side: selected
+                ? BorderSide(color: foreground, width: 1.5)
+                : primary
+                ? BorderSide.none
+                : const BorderSide(color: AppColors.line, width: 1.5),
           ),
           child: InkWell(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: radius,
             onTap: onTap,
             child: SizedBox(
-              height: 44,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    selected ? selectedIcon : icon,
-                    size: 18,
+              height: 42,
+              child: Center(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
                     color: foreground,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
                   ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: foreground,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -431,21 +392,16 @@ class _RatingButton extends StatelessWidget {
   }
 }
 
-enum AskNoticeTone { muted, retain }
-
-/// 범위 밖, 기록 없음, 횟수 초과, 오류 안내 카드.
+/// 범위 밖, 기록 없음, 횟수 초과, 오류 안내 카드 (아이콘 상자 없이 제목과 글,
+/// KAN-179 B7·B11).
 class AskNoticeCard extends StatelessWidget {
   const AskNoticeCard({
-    required this.icon,
-    required this.tone,
     required this.title,
     required this.body,
     this.footer,
     super.key,
   });
 
-  final IconData icon;
-  final AskNoticeTone tone;
   final String title;
   final String body;
 
@@ -454,10 +410,6 @@ class AskNoticeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (background, foreground) = switch (tone) {
-      AskNoticeTone.muted => (AppColors.mutedSoft, AppColors.textMuted),
-      AskNoticeTone.retain => (AppColors.retainSoft, AppColors.retain),
-    };
     final footer = this.footer;
     return Container(
       width: double.infinity,
@@ -469,43 +421,24 @@ class AskNoticeCard extends StatelessWidget {
           Semantics(
             liveRegion: true,
             container: true,
-            child: Row(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ExcludeSemantics(
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: background,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(icon, size: 22, color: foreground),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        body,
-                        style: const TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 13,
-                          height: 1.5,
-                        ),
-                      ),
-                    ],
+                const SizedBox(height: 4),
+                Text(
+                  body,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 13,
+                    height: 1.5,
                   ),
                 ),
               ],
@@ -518,7 +451,8 @@ class AskNoticeCard extends StatelessWidget {
   }
 }
 
-/// 안내 카드의 폭 전체 버튼 (높이 48, 모서리 14). 다시 시도만 accent.
+/// 안내 카드의 폭 전체 버튼 (높이 48, 모서리 14). 다시 시도만 위쪽 면 색 바탕,
+/// 나머지는 흰 바탕에 테두리.
 class AskCardButton extends StatelessWidget {
   const AskCardButton({
     required this.label,
@@ -537,9 +471,10 @@ class AskCardButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hero = HeroColors.of(context);
     final enabled = onPressed != null;
     final foreground = primary
-        ? AppColors.onAccent
+        ? hero.onHero
         : enabled
         ? AppColors.textPrimary
         : AppColors.textMuted;
@@ -548,12 +483,12 @@ class AskCardButton extends StatelessWidget {
       width: double.infinity,
       height: 48,
       child: Material(
-        color: primary ? AppColors.accent : AppColors.surfaceHigh,
+        color: primary ? hero.hero : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: primary
               ? BorderSide.none
-              : const BorderSide(color: AppColors.line),
+              : const BorderSide(color: AppColors.line, width: 1.5),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -605,15 +540,14 @@ class AskOfflineBanner extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
-          color: AppColors.surfaceHigh,
+          color: AppColors.amberSoft,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.line),
         ),
         child: const Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ExcludeSemantics(
-              child: Icon(Icons.wifi_off, size: 18, color: AppColors.retain),
+              child: Icon(Icons.wifi_off, size: 18, color: AppColors.amber),
             ),
             SizedBox(width: 10),
             Expanded(

@@ -70,7 +70,7 @@ void main() {
         .single;
     expect(record.gameId, '20261126OBLG0');
     expect(record.source, AttendanceRecordSource.summary);
-    expect(record.matchupText, 'LG 5:3 두산');
+    expect(record.matchupText, '두산 3:5 LG');
 
     await tester.tap(find.text('직관한 경기예요'));
     await tester.pumpAndSettle();
@@ -111,7 +111,7 @@ void main() {
       overrides: _summaryOverrides,
     );
 
-    expect(find.text('2026-11-25 (수) · 1경기'), findsOneWidget);
+    expect(find.text('11.25 (수)'), findsOneWidget);
     expect(find.text('KIA'), findsWidgets);
   });
 

@@ -1,48 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/hero_colors.dart';
+import '../../../../core/widgets/recent_form_badge.dart';
 import '../../../../core/widgets/team_logo.dart';
 import '../../domain/entities/attendance_record.dart';
 import '../../domain/entities/attendance_summary.dart';
 
-/// 나의 직관 화면들의 카드 (surface, 모서리 16, 옅은 테두리).
-class AttendanceCard extends StatelessWidget {
-  const AttendanceCard({
-    required this.child,
-    this.padding = const EdgeInsets.all(16),
-    this.borderColor,
-    super.key,
-  });
-
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  final Color? borderColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final borderColor = this.borderColor;
-    return Container(
-      width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: borderColor == null
-            ? Border.all(color: AppColors.line)
-            : Border.all(color: borderColor, width: 1.5),
-      ),
-      child: child,
-    );
-  }
-}
-
-/// `홈 로고 홈 점수:점수 원정 원정 로고`
+/// `원정 로고 원정 점수:점수 홈 홈 로고` (원정·홈 순서, KAN-179).
 class AttendanceMatchup extends StatelessWidget {
   const AttendanceMatchup({
     required this.homeTeamCode,
     required this.awayTeamCode,
     required this.text,
     this.fontSize = 15,
+    this.color = AppColors.textPrimary,
     super.key,
   });
 
@@ -50,32 +23,40 @@ class AttendanceMatchup extends StatelessWidget {
   final String awayTeamCode;
   final String text;
   final double fontSize;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
+    // 글자 크게에서는 팀 이름과 점수가 잘리지 않게 로고를 뺀다.
+    final showLogos = !isLargeText(context);
     return Row(
       children: [
-        TeamLogo(teamCode: homeTeamCode, size: 22),
-        const SizedBox(width: 8),
+        if (showLogos) ...[
+          TeamLogo(teamCode: awayTeamCode, size: 20),
+          const SizedBox(width: 6),
+        ],
         Flexible(
           child: Text(
             text,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: color,
               fontSize: fontSize,
               fontWeight: FontWeight.w700,
             ),
           ),
         ),
-        const SizedBox(width: 8),
-        TeamLogo(teamCode: awayTeamCode, size: 22),
+        if (showLogos) ...[
+          const SizedBox(width: 6),
+          TeamLogo(teamCode: homeTeamCode, size: 20),
+        ],
       ],
     );
   }
 }
 
-/// 목록 행 오른쪽 배지. 승·패·무는 원형, 경기 전·경기 중·취소·연기는 글자.
+/// 목록 줄 오른쪽 배지. 승·패·무는 최근 경기 칸과 같은 사각 칸, 경기 전·경기
+/// 중·취소·연기는 글자.
 class AttendanceBadgeView extends StatelessWidget {
   const AttendanceBadgeView(this.badge, {super.key});
 
@@ -83,36 +64,18 @@ class AttendanceBadgeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!badge.isResult) {
+    final code = badge.resultCode;
+    if (code == null) {
       return Text(
         badge.label,
         style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
       );
     }
-    final color = badge == AttendanceBadge.win
-        ? AppColors.accent
-        : AppColors.textMuted;
-    return Container(
-      width: 30,
-      height: 30,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: color, width: 1.5),
-      ),
-      child: Text(
-        badge.label,
-        style: TextStyle(
-          color: color,
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
+    return RecentFormBadge(result: code);
   }
 }
 
-/// 나의 직관 목록 행: `MM.DD 요일 | 매치업, 구장 | 배지`.
+/// 나의 직관 목록 줄: `MM.DD 요일 | 매치업, 구장 | 배지` (예상도 myAttendance).
 class AttendanceRow extends StatelessWidget {
   const AttendanceRow({
     required this.record,
@@ -131,22 +94,25 @@ class AttendanceRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Row(
           children: [
             SizedBox(
-              width: 48,
+              width: isLargeText(context) ? 66 : 52,
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     record.monthDayText,
+                    maxLines: 1,
+                    softWrap: false,
                     style: const TextStyle(
                       color: AppColors.textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: AppText.tabular,
                     ),
                   ),
-                  const SizedBox(height: 2),
                   Text(
                     record.weekdayText,
                     style: const TextStyle(
@@ -157,7 +123,7 @@ class AttendanceRow extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,10 +132,8 @@ class AttendanceRow extends StatelessWidget {
                     homeTeamCode: record.homeTeamCode,
                     awayTeamCode: record.awayTeamCode,
                     text: record.matchupText,
-                    fontSize: 14,
                   ),
-                  if (record.stadium case final stadium?) ...[
-                    const SizedBox(height: 4),
+                  if (record.stadium case final stadium?)
                     Text(
                       stadium,
                       style: const TextStyle(
@@ -177,7 +141,6 @@ class AttendanceRow extends StatelessWidget {
                         fontSize: 12,
                       ),
                     ),
-                  ],
                 ],
               ),
             ),
@@ -192,116 +155,55 @@ class AttendanceRow extends StatelessWidget {
   }
 }
 
-/// 직관 요약 세 칸: 직관 수, 직관 승률, 다녀온 구장 (정책서 5.10).
-/// 나의 직관 탭과 비시즌 홈 카드가 함께 쓴다.
-class AttendanceSummaryCells extends StatelessWidget {
-  const AttendanceSummaryCells({
-    required this.summary,
-    this.showStadiumNames = true,
-    this.cellColor = AppColors.surface,
-    super.key,
-  });
+/// 나의 직관 위쪽 면 요약: `직관 승률 · 5승 3패` 아래 큰 승률, 오른쪽에
+/// `8경기 다녀왔어요`와 `구장 3곳 · 잠실, 문학, 수원` (예상도 myAttendance).
+class AttendanceHeroSummary extends StatelessWidget {
+  const AttendanceHeroSummary({required this.summary, super.key});
 
   final AttendanceSummary summary;
 
-  /// 칸 배경. 카드 안에 놓을 때는 [AppColors.surfaceHigh].
-  final Color cellColor;
-
-  /// 구장 칸 아랫줄에 구장 이름을 보일지.
-  final bool showStadiumNames;
-
   @override
   Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _SummaryCell(
-              color: cellColor,
-              value: summary.countText,
-              label: '직관',
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _SummaryCell(
-              color: cellColor,
-              value: summary.winRateText,
-              valueColor: summary.hasWinRate
-                  ? AppColors.accent
-                  : AppColors.textMuted,
-              label: '직관 승률',
-              caption: summary.winRateCaption,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _SummaryCell(
-              color: cellColor,
-              value: summary.stadiumCountText,
-              label: '다녀온 구장',
-              caption: showStadiumNames ? summary.stadiumCaption : null,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SummaryCell extends StatelessWidget {
-  const _SummaryCell({
-    required this.color,
-    required this.value,
-    required this.label,
-    this.valueColor = AppColors.textPrimary,
-    this.caption,
-  });
-
-  final Color color;
-  final String value;
-  final String label;
-  final Color valueColor;
-  final String? caption;
-
-  @override
-  Widget build(BuildContext context) {
-    final caption = this.caption;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Column(
-        children: [
-          Text(
-            value,
-            style: TextStyle(
-              color: valueColor,
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-          ),
-          if (caption != null && caption.isNotEmpty) ...[
-            const SizedBox(height: 2),
+    final stadiumLine = summary.heroStadiumLine;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(summary.heroCaption, style: const TextStyle(fontSize: 13)),
+        const SizedBox(height: 2),
+        Row(
+          children: [
             Text(
-              caption,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+              summary.winRateText,
+              textScaler: TextScaler.noScaling,
+              style: AppText.bigNumber.copyWith(
+                color: HeroColors.of(context).onHero,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: summary.countText,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        const TextSpan(text: ' 다녀왔어요'),
+                      ],
+                    ),
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                  if (stadiumLine != null)
+                    Text(stadiumLine, style: const TextStyle(fontSize: 13)),
+                ],
+              ),
             ),
           ],
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
