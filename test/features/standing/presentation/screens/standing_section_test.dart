@@ -18,11 +18,18 @@ class _FakeNetworkInfo implements NetworkInfo {
 }
 
 class _FakeStandings implements StandingRemoteDataSource {
-  const _FakeStandings({this.seasonYear, this.fails = false});
+  const _FakeStandings({
+    this.seasonYear,
+    this.fails = false,
+    this.streak,
+    this.last10,
+  });
 
   /// null이면 빈 순위.
   final int? seasonYear;
   final bool fails;
+  final String? streak;
+  final String? last10;
 
   @override
   Future<List<StandingModel>> getStandings({int? seasonYear}) async {
@@ -41,8 +48,8 @@ class _FakeStandings implements StandingRemoteDataSource {
         draws: 0,
         winRate: '1.000',
         gamesBehind: '0.0',
-        streak: null,
-        last10: null,
+        streak: streak,
+        last10: last10,
         homeRecord: null,
         awayRecord: null,
       ),
@@ -50,8 +57,14 @@ class _FakeStandings implements StandingRemoteDataSource {
   }
 }
 
-Future<void> _pump(WidgetTester tester, _FakeStandings source) async {
-  SharedPreferences.setMockInitialValues({});
+Future<void> _pump(
+  WidgetTester tester,
+  _FakeStandings source, {
+  String? favoriteTeamCode,
+}) async {
+  SharedPreferences.setMockInitialValues({
+    'favorite_team_code': ?favoriteTeamCode,
+  });
   final sharedPreferences = await SharedPreferences.getInstance();
   await tester.pumpWidget(
     ProviderScope(
@@ -70,23 +83,55 @@ void main() {
   testWidgets('shows the season year from the server', (tester) async {
     await _pump(tester, const _FakeStandings(seasonYear: 2027));
 
-    expect(find.text('2027'), findsOneWidget);
-    expect(find.text('2026'), findsNothing);
-    expect(find.text('정규시즌'), findsOneWidget);
+    expect(find.text('2027 정규시즌'), findsOneWidget);
+    expect(find.textContaining('2026'), findsNothing);
   });
 
-  testWidgets('hides the year when standings are empty', (tester) async {
+  testWidgets('hides the season when standings are empty', (tester) async {
     await _pump(tester, const _FakeStandings());
 
-    expect(find.textContaining('20'), findsNothing);
-    expect(find.text('정규시즌'), findsOneWidget);
+    expect(find.textContaining('정규시즌'), findsNothing);
   });
 
-  testWidgets('hides the year when standings fail to load', (tester) async {
+  testWidgets('hides the season when standings fail to load', (tester) async {
     await _pump(tester, const _FakeStandings(fails: true));
+    // Riverpod 기본 재시도가 끝날 때까지 기다린다.
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(minutes: 1));
+    }
+    await tester.pumpAndSettle();
 
-    expect(find.text('순위 정보를 불러오지 못했습니다.'), findsOneWidget);
-    expect(find.textContaining('20'), findsNothing);
-    expect(find.text('정규시즌'), findsOneWidget);
+    expect(find.text('순위를 불러오지 못했어요'), findsOneWidget);
+    expect(find.textContaining('정규시즌'), findsNothing);
+  });
+
+  testWidgets('shows the MY team line with streak and last 10 games', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const _FakeStandings(seasonYear: 2026, streak: '2승', last10: '7승0무3패'),
+      favoriteTeamCode: 'LG',
+    );
+
+    expect(
+      find.text('MY팀 LG  2승 중 · 최근 10경기 7승 3패', findRichText: true),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('no MY team line without a MY team', (tester) async {
+    await _pump(
+      tester,
+      const _FakeStandings(seasonYear: 2026, streak: '2승', last10: '7승0무3패'),
+    );
+
+    expect(find.textContaining('MY팀', findRichText: true), findsNothing);
+  });
+
+  testWidgets('drops the old hint text (A4)', (tester) async {
+    await _pump(tester, const _FakeStandings(seasonYear: 2026));
+
+    expect(find.textContaining('누르면'), findsNothing);
   });
 }

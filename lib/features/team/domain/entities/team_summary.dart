@@ -50,6 +50,9 @@ class TeamSummary extends Equatable {
   /// 예: `1위`
   String get rankLabel => '$rank위';
 
+  /// 팀 상세 위쪽 면의 승패. 예: `74승 68패` (지금 앱처럼 무승부는 적지 않는다).
+  String get winLossText => '$wins승 $losses패';
+
   /// 비시즌 홈 위쪽 면의 결산 한 줄 (KAN-179 예상도 offDec). 예:
   /// `승률 .603 · 팀 타율 .278 · 평균자책 3.79 · 득점 788`
   String get reviewStatsLine => '$reviewShortStatsLine · 득점 $runsScored';

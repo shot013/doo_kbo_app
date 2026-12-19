@@ -81,8 +81,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/standings',
                 name: 'standings',
-                builder: (context, state) =>
-                    const _LegacyTabPadding(child: StandingSection()),
+                builder: (context, state) => const StandingSection(),
               ),
             ],
           ),
