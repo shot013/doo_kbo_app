@@ -17,9 +17,12 @@ class HeroLineScore extends StatelessWidget {
   static const double _headerHeight = 20;
   static const double _rowHeight = 28;
   static const double _teamWidth = 44;
-  static const double _minInningWidth = 14;
-  static const double _runsWidth = 24;
+  static const double _minInningWidth = 13;
+  static const double _runsWidth = 28;
   static const double _totalWidth = 22;
+
+  /// 두 자리 R과 H(`12` `14`)가 붙어 한 값으로 읽히지 않게 띄우는 간격.
+  static const double _runsGap = 4;
 
   /// 글자 크게에서도 점수표가 한 화면에 들어가도록 1.15배까지만 키운다.
   static const double _maxTextScale = 1.15;
@@ -108,12 +111,14 @@ class HeroLineScore extends StatelessWidget {
               children: [
                 _row(_headerHeight, [
                   _cell('R', _runsWidth, _headerStyle),
+                  const SizedBox(width: _runsGap),
                   for (final header in const ['H', 'E', 'B'])
                     _cell(header, _totalWidth, _headerStyle),
                 ]),
                 for (final team in teams)
                   _row(_rowHeight, [
                     _cell('${team.runs}', _runsWidth, _runsStyle),
+                    const SizedBox(width: _runsGap),
                     for (final value in [team.hits, team.errors, team.walks])
                       _cell('$value', _totalWidth, _totalStyle),
                   ]),
@@ -150,10 +155,16 @@ class HeroLineScore extends StatelessWidget {
     child: Row(children: cells),
   );
 
+  /// 칸보다 긴 값(연장 머리글, 세 자리 안타 등)은 칸 안에서 줄여 옆 칸과
+  /// 겹치지 않게 한다.
   static Widget _cell(String text, double width, TextStyle style) => SizedBox(
     width: width,
-    child: Center(
-      child: Text(text, maxLines: 1, softWrap: false, style: style),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 1),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(text, maxLines: 1, softWrap: false, style: style),
+      ),
     ),
   );
 }

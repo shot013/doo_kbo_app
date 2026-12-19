@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jikgwan/features/player/presentation/screens/player_detail_screen.dart';
+import 'package:jikgwan/features/record/domain/entities/batter_record.dart';
 import 'package:jikgwan/features/record/domain/entities/pitcher_record.dart';
+import 'package:jikgwan/features/record/presentation/widgets/batter_record_table.dart';
 import 'package:jikgwan/features/record/presentation/widgets/pitcher_record_table.dart';
 import 'package:jikgwan/features/record/presentation/widgets/record_leader_table.dart';
 
@@ -30,8 +32,8 @@ Widget _app(Widget table, {double width = 360, double textScale = 1}) {
       child: Scaffold(
         body: Center(
           child: SizedBox(
-            // 화면 좌우 여백 20 + 카드 안쪽 여백 8.
-            width: width - 56,
+            // 기록 탭과 같은 화면 좌우 여백 16 (카드 가로 여백 0).
+            width: width - 32,
             child: SingleChildScrollView(child: table),
           ),
         ),
@@ -118,12 +120,15 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('360dp와 가장 큰 글자에서도 넘치지 않는다', (tester) async {
-    tester.view.physicalSize = const Size(360, 800);
+  testWidgets('320dp·360dp와 가장 큰 글자에서도 넘치지 않는다', (tester) async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    for (final scale in [1.0, 1.3, 2.0]) {
+    for (final (width, scale) in [
+      for (final w in [320.0, 360.0])
+        for (final s in [1.0, 1.3, 2.0]) (w, s),
+    ]) {
+      tester.view.physicalSize = Size(width, 800);
       await tester.pumpWidget(
         _app(
           PitcherRecordTable(
@@ -143,10 +148,38 @@ void main() {
               _pitcher(20, null, name: '로드리게스'),
             ],
           ),
+          width: width,
           textScale: scale,
         ),
       );
-      expect(tester.takeException(), isNull, reason: 'textScale $scale');
+      expect(tester.takeException(), isNull, reason: '$width dp, $scale');
+
+      await tester.pumpWidget(
+        _app(
+          const BatterRecordTable(
+            records: [
+              BatterRecord(
+                rank: 10,
+                playerId: 1,
+                playerName: '레이예스레이예스',
+                teamCode: 'LT',
+                teamName: '롯데 자이언츠',
+                avg: '0.345',
+                games: 144,
+                homeRuns: 50,
+                rbi: 158,
+              ),
+            ],
+          ),
+          width: width,
+          textScale: scale,
+        ),
+      );
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'batter $width dp, $scale',
+      );
     }
   });
 }

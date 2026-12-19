@@ -9,9 +9,10 @@ class PitcherRecordTable extends StatelessWidget {
   final List<PitcherRecord> records;
 
   static const List<RecordColumn> columns = [
-    RecordColumn(label: '평균자책', width: 62, largeWidth: 56),
+    // 칸 사이 간격(8 × 2)을 더해도 합이 예전 168을 넘지 않게 맞춘 폭이다.
+    RecordColumn(label: '평균자책', width: 54, largeWidth: 56),
     RecordColumn(label: '승패', width: 66, largeWidth: 56),
-    RecordColumn(label: '세이브', width: 40, largeWidth: 34),
+    RecordColumn(label: '세이브', width: 32, largeWidth: 34),
   ];
 
   @override
