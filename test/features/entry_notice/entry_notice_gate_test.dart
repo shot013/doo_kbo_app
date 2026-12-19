@@ -147,8 +147,10 @@ void main() {
       await pumpGate(tester);
 
       expect(find.text('서버 점검 안내'), findsOneWidget);
-      expect(find.text('점검 시간'), findsOneWidget);
-      expect(find.text('12월 3일(목) 02:00 ~ 06:00'), findsOneWidget);
+      expect(
+        find.text('점검 시간  12월 3일(목) 02:00 ~ 06:00', findRichText: true),
+        findsOneWidget,
+      );
       expect(analytics.events, ['shown:3']);
 
       await tester.tapAt(const Offset(5, 5));
@@ -171,9 +173,10 @@ void main() {
     await pumpGate(tester);
 
     expect(find.text('업데이트가 필요해요'), findsOneWidget);
-    expect(find.text('점검 시간'), findsNothing);
+    expect(find.textContaining('점검 시간', findRichText: true), findsNothing);
+    expect(find.text('확인'), findsNothing);
 
-    await tester.tap(find.text('확인'));
+    await tester.tap(find.text('업데이트'));
     await tester.pumpAndSettle();
     expect(actions.calls, ['store', 'exit']);
   });

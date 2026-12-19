@@ -43,6 +43,10 @@ class EntryNotice extends Equatable {
   /// 확인을 누르면 스토어를 열어야 하는지.
   bool get opensStore => type == EntryNoticeType.forceUpdate;
 
+  /// 팝업 버튼 글자. 강제 업데이트는 스토어로 가므로 `업데이트`(KAN-179 예상도
+  /// dialog-update), 나머지는 `확인`.
+  String get confirmLabel => opensStore ? '업데이트' : '확인';
+
   /// 팝업의 "점검 시간". 점검이고 시작과 종료가 모두 있을 때만 한국 시간으로
   /// 보인다. 예: `12월 3일(목) 02:00 ~ 06:00`, 날이 바뀌면
   /// `12월 3일(목) 23:00 ~ 12월 4일(금) 02:00`.
