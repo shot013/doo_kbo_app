@@ -2,33 +2,42 @@
 
 > 앱, 서버, 관리자 웹, 수집, 배포를 묶은 전체 구조는 [서버 README](https://github.com/shot013/doo_kbo_scraping_server#전체-구조)에 있습니다.
 
-KBO 경기 일정과 결과, 순위, 선수 기록, 그리고 내가 다녀온 경기(직관) 기록을 한곳에서 볼 수 있는 Android 앱입니다. Google Play에 출시해서 운영하고 있습니다.
+KBO 경기 일정과 결과, 순위, 선수 기록, 그리고 내가 다녀온 경기(직관) 기록을 한곳에서 볼 수 있고, 궁금한 기록을 말로 물어볼 수도 있는 Android 앱입니다. Google Play에 출시해서 운영하고 있습니다.
 
 [Google Play에서 보기](https://play.google.com/store/apps/details?id=com.kbo.app) | [API 서버 저장소](https://github.com/shot013/doo_kbo_scraping_server) | [관리자 웹 저장소](https://github.com/shot013/doo_kbo_admin)
 
 <table>
   <tr>
-    <td align="center" width="25%"><img src="docs/images/app-home.png" width="200" alt="HOME 화면" /></td>
+    <td align="center" width="25%"><img src="docs/images/app-home.png" width="200" alt="홈 화면" /></td>
+    <td align="center" width="25%"><img src="docs/images/app-ask-record.png" width="200" alt="AI 기록 질문 화면" /></td>
+    <td align="center" width="25%"><img src="docs/images/app-player-monthly.png" width="200" alt="선수 상세 월별 타율 그래프 화면" /></td>
     <td align="center" width="25%"><img src="docs/images/app-my-attendance.png" width="200" alt="나의 직관 화면" /></td>
-    <td align="center" width="25%"><img src="docs/images/app-game-summary.png" width="200" alt="경기 요약 화면" /></td>
-    <td align="center" width="25%"><img src="docs/images/app-player-movements.png" width="200" alt="전력 보강 현황 화면" /></td>
   </tr>
   <tr>
-    <td align="center"><b>HOME</b><br />오늘의 경기, 최근 결과<br />비시즌에는 개막 카운트다운과 전력 보강 현황</td>
-    <td align="center"><b>나의 직관</b><br />다녀온 경기 체크와 목록</td>
-    <td align="center"><b>경기 요약</b><br />이닝별 점수와 득점 흐름, 투수 교체, 대타</td>
-    <td align="center"><b>전력 보강 현황</b><br />구단별 FA, 트레이드, 방출 같은 선수 이동</td>
+    <td align="center"><b>홈</b><br />MY팀 순위와 오늘 경기<br />1월부터는 개막 카운트다운과 MY팀 개막 일정</td>
+    <td align="center"><b>AI 기록 질문</b><br />말로 물으면 답과 근거 표</td>
+    <td align="center"><b>선수 상세</b><br />월별 타율과 평균자책 그래프, 상대별 기록</td>
+    <td align="center"><b>나의 직관</b><br />다녀온 경기 체크와 직관 승률</td>
   </tr>
 </table>
 
-화면 이미지는 Google Play 스토어에 올린 것으로, 2.3.0 화면 코드를 위젯 테스트로 그려 만들었고 경기 결과와 선수 이름은 예시 데이터입니다.
+화면 이미지는 3.0.0 화면 코드를 위젯 테스트로 그려 만들었고, 경기 결과와 선수 기록은 예시 데이터입니다.
+
+## 주요 기능
+
+- **홈**: MY팀을 고르면 화면 위쪽이 팀 색으로 바뀌고 순위, 최근 5경기, 오늘 경기가 먼저 나옵니다. 비시즌에는 전력 보강 현황을, 1월 1일부터 개막 전까지는 개막 카운트다운과 MY팀 개막 첫 5경기를 보여 줍니다.
+- **AI 기록 질문**: 어느 탭에서든 앱바의 "AI 질문"을 눌러 물어볼 수 있습니다. 서버가 질문을 SQL로 바꿔 DB에서 찾은 값으로 답하고, 앱은 답과 함께 근거 표를 보여 줍니다. 답할 수 없는 질문과 기록이 없는 질문은 구분해서 안내합니다. 동작 방식은 [서버 README](https://github.com/shot013/doo_kbo_scraping_server#기록-질문-llm-text-to-sql)에 있습니다.
+- **경기**: 끝난 경기는 이닝별 점수와 득점 장면, 투수 교체, 대타로 요약하고, 경기 전에는 선발투수와 팀 전력을 비교합니다.
+- **기록과 선수**: 순위표, 타자와 투수 기록 순위, 선수별 월별 그래프와 구단별, 상대 선수별 기록을 볼 수 있습니다.
+- **전력 보강 현황**: FA, 트레이드, 방출 같은 선수 이동을 구단별로 모아 보여 줍니다.
+- **나의 직관**: 다녀온 경기를 체크하면 직관 승률과 다녀온 구장이 쌓입니다. 로그인 없이 쓰고 기록은 휴대폰에만 저장합니다.
 
 | 항목 | 내용 |
 | --- | --- |
-| 버전 | 2.3.1 (`main` 기준) |
+| 버전 | 3.0.0 (Material 3 기반 새 디자인) |
 | 스택 | Flutter 3.47, Dart 3.12, flutter_riverpod 3, go_router 17, dio 5 |
-| 구조 | 기능별 폴더 14개(템플릿 포함), 기능마다 `presentation`, `domain`, `data` 세 계층 |
-| 테스트 | `flutter test` 270개 (테스트 파일 63개) |
+| 구조 | 기능별 폴더 15개(템플릿 포함), 기능마다 `presentation`, `domain`, `data` 세 계층 |
+| 테스트 | `flutter test` 481개 (테스트 파일 94개) |
 | 배포 | `main` 머지 시 CI와 서명 빌드를 거쳐 fastlane으로 Play 비공개 테스트 트랙에 업로드, 프로덕션 출시는 Play Console에서 직접 |
 
 ## Claude Code로 개발하는 방식
@@ -55,12 +64,13 @@ lib/
   main.dart / app.dart   # Firebase, 저장소, 사용 지표 준비, ProviderScope, MaterialApp.router
   core/                  # 라우터, dio 설정, 오류 종류, Result, 테마 색, 공통 위젯
   features/
-    home/ main/          # HOME(시즌, 비시즌), 하단 탭 셸
+    home/ main/          # HOME(시즌, 비시즌, 개막 준비), 하단 탭 셸
     game/ game_summary/  # 오늘 경기, 최근 결과, 경기 프리뷰, 경기 요약
     standing/ record/    # 순위, 타자와 투수 기록
     team/ player/        # 팀, 선수 상세
     player_movement/     # 전력 보강 현황 (선수 이동)
     attendance/          # 나의 직관 (휴대폰에만 저장)
+    ask_record/          # AI 기록 질문
     favorite_team/       # MY팀
     entry_notice/        # 점검, 강제 업데이트 공지 팝업
     usage_metrics/       # 사용 지표 전송
@@ -97,7 +107,7 @@ flowchart LR
 
 - 예외는 data 계층 안에서 처리합니다. datasource는 `ServerException`, `NotFoundException` 같은 예외를 던지고, repository 구현에서만 이를 잡아 `Result<T>`(`Ok` 또는 `Err(AppFailure)`)로 바꿉니다. domain과 화면은 예외를 직접 잡지 않습니다.
 - `AppFailure`는 서버 오류, 네트워크 없음, 찾을 수 없음, 캐시, 알 수 없음으로 나눈 sealed class입니다. 요청 전에 연결 상태를 먼저 확인해서, 오프라인이면 바로 네트워크 오류를 돌려줍니다.
-- 요청 타임아웃은 연결과 응답 모두 10초입니다. 경기 요약과 나의 직관 화면은 다시 시도해도 결과가 같은 404나 오프라인일 때는 바로 오류를 보여 주고, 서버 오류일 때만 0.5초, 1초 간격으로 두 번까지 다시 시도합니다.
+- 요청 타임아웃은 연결과 응답 모두 10초이고, 모델이 SQL을 쓰는 기록 질문만 응답을 30초까지 기다립니다. 경기 요약과 나의 직관 화면은 다시 시도해도 결과가 같은 404나 오프라인일 때는 바로 오류를 보여 주고, 서버 오류일 때만 0.5초, 1초 간격으로 두 번까지 다시 시도합니다.
 - 서버 데이터를 쓰는 화면은 `AsyncValue.when(data:, loading:, error:)`로 로딩, 오류, 데이터를 나눠서 보여 줍니다.
 - 실패한 API 요청과 Flutter 오류는 사용 지표에 담아 서버로 보내고, 관리자 웹의 앱 오류 화면에서 확인합니다. 잡히지 않은 오류는 Firebase Crashlytics에 남습니다. 점검 공지를 확인하는 요청이 실패하더라도 앱을 막지 않고 평소처럼 엽니다.
 
@@ -105,13 +115,13 @@ flowchart LR
 
 | 대상 | 테스트 파일 |
 | --- | --- |
-| domain (entity 가공, usecase) | 9 |
-| data (JSON 파싱, repository의 오류 변환) | 24 |
-| presentation (provider, 화면 위젯) | 21 |
-| 그 밖 (core 유틸과 네트워크, 공통 위젯, 공지 팝업, 앱 시작) | 9 |
+| domain (entity 가공, usecase) | 23 |
+| data (JSON 파싱, repository의 오류 변환) | 27 |
+| presentation (provider, 화면 위젯) | 28 |
+| 그 밖 (core 유틸과 네트워크, 테마, 공통 위젯, 공지 팝업, 앱 시작) | 16 |
 
 ```
-flutter test                                  # 전체 (270개)
+flutter test                                  # 전체 (481개)
 dart format --output=none --set-exit-if-changed .
 flutter analyze                               # 경고 0개
 ```
