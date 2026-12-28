@@ -75,3 +75,13 @@
 **해결**: `ci.yaml`의 각 `channel: stable` 아래에 `flutter-version: 3.47.9`를 추가해 버전을 고정했다.
 
 **재발 방지**: 코드와 무관한 파일에서 analyze가 갑자기 실패하면 CI 로그의 Flutter 버전부터 확인한다. 버전을 올릴 때는 로컬에서 같은 버전으로 analyze를 통과시킨 뒤 `flutter-version`을 바꾼다.
+
+### [2026-12-28] 기록 탭을 연 뒤 MY팀을 바꾸면 `Null check operator used on a null value` (KAN-185)
+
+**증상**: 운영 3.0.0에서 `flutter_error` 1건. 화면 이름은 그때 보던 탭(`players`)이라 선수 화면 오류로 보였지만 선수 화면 코드와 무관했다. 화면은 그대로 동작하고 앱은 꺼지지 않는데, `recordFlutterFatalError`로 보내므로 Crashlytics에는 비정상 종료로 쌓인다. 테스트로 재현하면 스택 맨 위가 Flutter의 `_RenderObjectSemantics._updateSemanticsNodeGeometry`이다(실제 기기 스택은 확인하지 못했다).
+
+**원인**: 접근성 정보(semantics)를 만드는 중에만 난다. 기록 표 줄마다 `Semantics(container: true)`가 있고 줄이 화면 밖까지 이어질 때(실측 12~18줄 이상, 화면 높이에 따라 다름), 시트나 다른 탭에 가려진 동안 MY팀 색이 바뀌면 Flutter가 위치 값이 비어 있는 노드를 다시 만들려다 실패한다. Flutter 안쪽의 정확한 결함 위치는 특정하지 못했다. Flutter 3.50.4에서도 재현된다.
+
+**해결**: `record_leader_table.dart` 선수 줄의 `container: true`를 뺐다. 줄 수·화면 높이·탭 순서를 바꾼 42가지 조합에서 28가지 실패가 0가지로 줄었고, 줄별 읽기 문구와 누르기는 그대로다.
+
+**재발 방지**: `record_my_team_change_test.dart`가 앱 전체로 같은 순서를 확인한다. 탭 안의 긴 목록 줄에는 `Semantics(container: true)`를 쓰지 않는다. 앱 오류의 화면 이름은 오류가 난 위젯이 아니라 그때 보던 화면이다.
