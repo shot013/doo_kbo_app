@@ -133,8 +133,10 @@ class _RecordLeaderTableState extends State<RecordLeaderTable> {
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: Divider(height: 1),
               ),
+            // container: true를 주지 않는다. 화면 밖까지 이어지는 줄마다 접근성
+            // 경계가 생기면 MY팀을 바꿀 때 Flutter가 null 오류를 던진다
+            // (ERRORS.md 2026-12-28). 빼도 줄마다 한 항목으로 읽힌다.
             Semantics(
-              container: true,
               button: true,
               label: row.semanticsLabel,
               excludeSemantics: true,
